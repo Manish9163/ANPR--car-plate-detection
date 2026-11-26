@@ -48,6 +48,19 @@ class PlateEnhancer:
         self.stages = []
         self._stage_counter = 0
 
+        # Dynamic Super-Resolution / Upscaling for low-resolution distant crops
+        h, w = plate_crop.shape[:2]
+        if h < 50 or w < 160:
+            scale = max(55.0 / float(max(h, 1)), 180.0 / float(max(w, 1)))
+            plate_crop = cv2.resize(
+                plate_crop,
+                (int(w * scale), int(h * scale)),
+                interpolation=cv2.INTER_CUBIC,
+            )
+            # Subtle unsharp masking to enhance character stroke edges
+            gaussian = cv2.GaussianBlur(plate_crop, (0, 0), 2.0)
+            plate_crop = cv2.addWeighted(plate_crop, 1.35, gaussian, -0.35, 0)
+
         # Record the raw crop
         self._add_stage(
             id="plate_crop",

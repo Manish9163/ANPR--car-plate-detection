@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Canvas } from '@react-three/fiber';
 import { ScanLine, Mail, Lock, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ParticleField } from '@/components/three/ParticleField';
 import { api } from '@/services/api';
 
 export function LoginPage() {
@@ -41,12 +44,22 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-primary flex">
-      {/* ── Left: Brand Panel ── */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-bg-surface border-r border-border-subtle p-10">
-        <div>
+    <div className="min-h-screen bg-bg-primary flex relative overflow-hidden">
+      {/* ── Left: Brand Panel with 3D particles ── */}
+      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-bg-surface/50 border-r border-white/[0.06] p-10 relative overflow-hidden">
+        {/* 3D Particle Background */}
+        <div className="absolute inset-0 z-0">
+          <Canvas camera={{ position: [0, 0, 6], fov: 50 }} gl={{ alpha: true }} dpr={[1, 1]}>
+            <Suspense fallback={null}>
+              <ParticleField count={200} color="#0d9488" size={0.01} spread={15} speed={0.04} />
+              <ParticleField count={80} color="#06b6d4" size={0.008} spread={12} speed={0.03} />
+            </Suspense>
+          </Canvas>
+        </div>
+
+        <div className="relative z-10">
           <div className="flex items-center gap-2.5 mb-16">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-900/30">
               <ScanLine className="w-4 h-4 text-white" strokeWidth={2.5} />
             </div>
             <span className="text-base font-bold text-text-primary tracking-tight">PlateVision</span>
@@ -62,49 +75,56 @@ export function LoginPage() {
           </p>
         </div>
 
-        {/* Subtle detection visual */}
-        <div className="mt-12 p-6 border border-border-subtle rounded-xl bg-bg-primary">
+        {/* Status card */}
+        <div className="relative z-10 mt-12 p-6 border border-white/[0.08] rounded-2xl bg-zinc-950/60 backdrop-blur-xl">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-2 h-2 rounded-full bg-success animate-pulse-dot" />
             <span className="text-xs font-mono text-text-muted">System online</span>
           </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-text-muted">Detection model</span>
-              <span className="font-mono text-text-secondary">YOLOv8 + Contour</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-text-muted">OCR engine</span>
-              <span className="font-mono text-text-secondary">EasyOCR + Classical</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-text-muted">Authentication</span>
-              <span className="font-mono text-text-secondary">Argon2id + JWT</span>
-            </div>
+          <div className="space-y-2.5">
+            {[
+              { label: 'Detection model', value: 'YOLOv8 + Contour' },
+              { label: 'OCR engine', value: 'EasyOCR + Classical' },
+              { label: 'Authentication', value: 'Argon2id + JWT' },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center justify-between text-xs">
+                <span className="text-text-muted">{row.label}</span>
+                <span className="font-mono text-text-secondary">{row.value}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* ── Right: Login Form ── */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
+      <div className="flex-1 flex items-center justify-center p-6 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full max-w-sm"
+        >
           {/* Mobile logo */}
           <div className="flex items-center gap-2.5 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-900/30">
               <ScanLine className="w-4 h-4 text-white" strokeWidth={2.5} />
             </div>
             <span className="text-base font-bold text-text-primary tracking-tight">PlateVision</span>
           </div>
 
-          <h2 className="text-xl font-bold text-text-primary mb-1">Sign in</h2>
+          <h2 className="text-2xl font-bold text-text-primary mb-1">Sign in</h2>
           <p className="text-sm text-text-muted mb-6">
             Enter your credentials to access the platform.
           </p>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-error-muted border border-error/20 text-sm text-error">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-4 p-3 rounded-xl bg-error-muted border border-error/20 text-sm text-error"
+            >
               {error}
-            </div>
+            </motion.div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -140,7 +160,7 @@ export function LoginPage() {
           </p>
 
           {/* Demo credentials */}
-          <div className="mt-8 pt-6 border-t border-border-subtle">
+          <div className="mt-8 pt-6 border-t border-white/[0.06]">
             <div className="flex items-center gap-1.5 text-xs text-text-muted mb-3">
               <Zap className="w-3 h-3 text-warning" />
               <span className="font-medium">Quick demo access</span>
@@ -154,7 +174,7 @@ export function LoginPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

@@ -2,7 +2,6 @@
 Unit tests for Indian License Plate Registration Validator
 """
 
-import pytest
 from backend.app.ocr.validator import validate_plate, INDIAN_STATE_CODES
 
 

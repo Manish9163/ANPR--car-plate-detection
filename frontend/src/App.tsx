@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 
-// Pages
+
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -14,7 +14,6 @@ import { HistoryPage } from './pages/HistoryPage';
 import { PipelinePage } from './pages/PipelinePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { VivaGuidePage } from './pages/VivaGuidePage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 
 export function App() {
@@ -38,7 +37,6 @@ export function App() {
           <Route path="/pipeline-visualizer" element={<PipelinePage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/viva" element={<VivaGuidePage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
         </Route>
 

@@ -11,6 +11,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
+try:
+    import torch
+except ImportError:
+    torch = None
 
 from backend.app.cv.preprocessor import PipelineStage, _encode_image_base64
 
@@ -22,7 +26,7 @@ _yolo_load_attempted = False
 
 
 def _load_yolo_model(model_path: str = None) -> Optional[Any]:
-    """Load YOLOv8 model. Uses pretrained yolov8n.pt if no custom plate model is available."""
+    """Load YOLOv8 model for license plate detection."""
     global _yolo_model, _yolo_load_attempted
     if _yolo_load_attempted:
         return _yolo_model
@@ -31,15 +35,27 @@ def _load_yolo_model(model_path: str = None) -> Optional[Any]:
     try:
         from ultralytics import YOLO
 
-        # Try custom plate-detector model first
-        if model_path and os.path.exists(model_path):
-            logger.info(f"Loading custom plate detector from {model_path}")
-            _yolo_model = YOLO(model_path)
+        candidates = []
+        if model_path:
+            candidates.append(model_path)
+        # Check standard locations
+        from backend.app.core.config import BASE_DIR
+        candidates.append(str(BASE_DIR / "ml" / "models" / "plate_detector.pt"))
+        candidates.append(str(BASE_DIR / "ml" / "models" / "license_plate_yolov8n.pt"))
+        candidates.append("ml/models/plate_detector.pt")
+        candidates.append("ml/models/license_plate_yolov8n.pt")
+
+        chosen_path = None
+        for p in candidates:
+            if p and os.path.exists(p):
+                chosen_path = p
+                break
+
+        if chosen_path:
+            logger.info(f"Loading custom license plate detector from {chosen_path}")
+            _yolo_model = YOLO(chosen_path)
         else:
-            # Fallback: use pretrained YOLOv8n (general object detector)
-            # It won't detect "license_plate" class specifically, but we can
-            # use it for vehicle detection and then crop plate via heuristics
-            logger.info("Custom plate model not found. Loading YOLOv8n (general detector)...")
+            logger.warning("Custom plate model not found. Attempting YOLOv8n general detector...")
             _yolo_model = YOLO("yolov8n.pt")
 
         logger.info("YOLO model loaded successfully.")
@@ -58,7 +74,7 @@ class PlateDetector:
     2. Contour-based classical detection (fallback)
     """
 
-    def __init__(self, confidence_threshold: float = 0.35, iou_threshold: float = 0.45):
+    def __init__(self, confidence_threshold: float = 0.20, iou_threshold: float = 0.45):
         self.confidence_threshold = confidence_threshold
         self.iou_threshold = iou_threshold
 
@@ -87,7 +103,11 @@ class PlateDetector:
         stage_offset: int,
     ) -> Tuple[Optional[np.ndarray], Optional[Dict[str, Any]], Optional[PipelineStage]]:
         """YOLOv8-based detection."""
-        results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
+        if torch is not None:
+            with torch.inference_mode():
+                results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
+        else:
+            results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
 
         best_box = None
         best_conf = 0.0
@@ -100,8 +120,6 @@ class PlateDetector:
             for box in boxes:
                 conf = float(box.conf[0])
                 cls_id = int(box.cls[0])
-                # Accept any detection — in general yolov8n, class doesn't matter
-                # For a fine-tuned model, class 0 would be "license_plate"
                 if conf > best_conf:
                     best_conf = conf
                     best_box = box.xyxy[0].cpu().numpy().astype(int)
@@ -114,9 +132,9 @@ class PlateDetector:
         x1, y1, x2, y2 = best_box
         h, w = img.shape[:2]
 
-        # Add 10% padding
-        pad_x = int((x2 - x1) * 0.1)
-        pad_y = int((y2 - y1) * 0.1)
+        # Add 12% horizontal padding and 10% vertical padding to capture edge characters
+        pad_x = int((x2 - x1) * 0.12)
+        pad_y = int((y2 - y1) * 0.10)
         x1 = max(0, x1 - pad_x)
         y1 = max(0, y1 - pad_y)
         x2 = min(w, x2 + pad_x)
@@ -137,14 +155,14 @@ class PlateDetector:
         cv2.rectangle(vis, (x1, y1), (x2, y2), (0, 255, 0), 3)
         cv2.putText(
             vis, f"Plate: {best_conf:.1%}",
-            (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2,
+            (x1, max(15, y1 - 10)), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2,
         )
 
         stage = PipelineStage(
             id="plate_detection",
             title="Plate Detection (YOLOv8)",
             stage_number=stage_offset + 1,
-            description=f"YOLOv8 detected plate region at [{x1},{y1},{x2},{y2}] with {best_conf:.1%} confidence. Bounding box padded by 10% to capture edge characters.",
+            description=f"YOLOv8 detected plate region at [{x1},{y1},{x2},{y2}] with {best_conf:.1%} confidence. Bounding box padded by 12% to capture edge characters.",
             algorithm="YOLOv8 (CSPDarknet backbone, PANet neck, anchor-free decoupled head)",
             parameters={"confidence_threshold": self.confidence_threshold, "iou_threshold": self.iou_threshold},
             metrics={"confidence": round(best_conf, 4), "bbox": [int(x1), int(y1), int(x2), int(y2)]},
@@ -179,30 +197,38 @@ class PlateDetector:
                     break
 
         if plate_contour is None:
-            # Last resort: use center crop heuristic
             h, w = img.shape[:2]
-            # Assume plate is roughly in center-bottom third
-            y1 = int(h * 0.5)
-            y2 = int(h * 0.85)
-            x1 = int(w * 0.2)
-            x2 = int(w * 0.8)
-            plate_crop = img[y1:y2, x1:x2]
+            aspect = w / max(h, 1)
+            # If the entire input image is already a plate crop (e.g. width/height ratio 1.5 to 6.5)
+            if 1.5 <= aspect <= 6.5 and w >= 100 and h >= 25:
+                plate_crop = img.copy()
+                vis = img.copy()
+                cv2.rectangle(vis, (2, 2), (w - 2, h - 2), (0, 255, 0), 2)
+                stage = PipelineStage(
+                    id="plate_detection",
+                    title="Plate Detection (Full Frame)",
+                    stage_number=stage_offset + 1,
+                    description=f"Input image matches standard license plate aspect ratio ({w}x{h}, {aspect:.1f}:1). Using full frame.",
+                    algorithm="Aspect Ratio Verification & Full Frame Ingestion",
+                    metrics={"confidence": 0.85, "bbox": [0, 0, w, h], "method": "full_frame"},
+                    image=vis.copy(),
+                    base64_preview=_encode_image_base64(vis),
+                )
+                return plate_crop, {"bbox": [0, 0, w, h], "confidence": 0.85, "method": "full_frame"}, stage
 
+            # No plate detected in image
             vis = img.copy()
-            cv2.rectangle(vis, (x1, y1), (x2, y2), (0, 165, 255), 3)
-            cv2.putText(vis, "Heuristic crop", (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 165, 255), 2)
-
             stage = PipelineStage(
                 id="plate_detection",
-                title="Plate Detection (Heuristic Fallback)",
+                title="Plate Detection (No Plate Found)",
                 stage_number=stage_offset + 1,
-                description="Neither YOLO nor contour detection found a plate. Using center-bottom crop as a last resort.",
-                algorithm="Heuristic center-bottom crop (50-85% height, 20-80% width)",
-                metrics={"confidence": 0.1, "bbox": [x1, y1, x2, y2], "method": "heuristic"},
+                description="Neither YOLO deep learning nor morphological contour filters detected a valid vehicle license plate in this image.",
+                algorithm="YOLOv8 + Canny Contour Analysis",
+                metrics={"confidence": 0.0, "plate_detected": False},
                 image=vis.copy(),
                 base64_preview=_encode_image_base64(vis),
             )
-            return plate_crop, {"bbox": [x1, y1, x2, y2], "confidence": 0.1, "method": "heuristic"}, stage
+            return None, None, stage
 
         x, y, w_box, h_box = cv2.boundingRect(plate_contour)
         pad = int(max(w_box, h_box) * 0.1)

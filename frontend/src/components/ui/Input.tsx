@@ -1,6 +1,6 @@
 import { type InputHTMLAttributes, forwardRef } from 'react';
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   icon?: React.ReactNode;
@@ -8,49 +8,37 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, icon, className = '', id, ...props }, ref) => {
-    const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
-
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 w-full">
         {label && (
-          <label
-            htmlFor={inputId}
-            className="block text-xs font-medium text-text-muted uppercase tracking-wider"
-          >
+          <label htmlFor={id} className="block text-xs font-semibold text-zinc-300">
             {label}
           </label>
         )}
         <div className="relative">
           {icon && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none flex items-center justify-center">
               {icon}
-            </span>
+            </div>
           )}
           <input
             ref={ref}
-            id={inputId}
+            id={id}
             className={`
-              w-full h-9 bg-bg-surface border border-border-default rounded-lg
-              text-sm text-text-primary placeholder:text-text-disabled
-              transition-colors duration-[var(--duration-normal)]
-              focus:outline-none focus:border-border-focus focus:ring-1 focus:ring-border-focus/30
+              w-full h-10 rounded-xl bg-zinc-900/80 border border-white/[0.1]
+              text-sm text-zinc-100 placeholder:text-zinc-500
+              transition-all duration-200 ease-out
+              focus:outline-none focus:border-teal-500/50 focus:ring-2 focus:ring-teal-500/20
               disabled:opacity-50 disabled:cursor-not-allowed
-              ${icon ? 'pl-9 pr-3' : 'px-3'}
-              ${error ? 'border-error focus:border-error focus:ring-error/30' : ''}
+              ${icon ? 'pl-10 pr-3.5' : 'px-3.5'}
+              ${error ? 'border-rose-500/50 focus:border-rose-500 focus:ring-rose-500/20' : ''}
               ${className}
             `}
             {...props}
           />
         </div>
         {error && (
-          <p className="text-xs text-error flex items-center gap-1">
-            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            {error}
-          </p>
+          <p className="text-xs text-rose-400 flex items-center gap-1 mt-1 font-medium">{error}</p>
         )}
       </div>
     );
@@ -58,3 +46,4 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
+export default Input;

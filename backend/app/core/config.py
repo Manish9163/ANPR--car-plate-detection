@@ -2,6 +2,8 @@ import os
 from typing import List
 from pathlib import Path
 from pydantic import Field
+
+# pyrefly: ignore [missing-import]
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Base directory for the project
@@ -38,6 +40,12 @@ class Settings(BaseSettings):
     YOLO_MODEL_PATH: str = str(BASE_DIR / "ml" / "models" / "plate_detector.pt")
     CONFIDENCE_THRESHOLD: float = 0.35
     IOU_THRESHOLD: float = 0.45
+    VEHICLE_CLASSIFIER_MODEL_PATH: str = str(
+        BASE_DIR / "ml" / "vehicle_classifier" / "runs" / "vehicle_cls" / "weights" / "best.pt"
+    )
+    VEHICLE_CLASSIFIER_CONF_THRESHOLD: float = 0.25
+    ML_INFERENCE_THREADS: int = 4
+    PARALLEL_MAX_WORKERS: int = 4
 
     # Admin Defaults
     ADMIN_EMAIL: str = "admin@platevision.ai"

@@ -108,6 +108,17 @@ def register_exception_handlers(app: FastAPI):
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        def _sanitize(obj: Any) -> Any:
+            """Recursively convert non-serializable types (bytes, etc.) to strings."""
+            if isinstance(obj, bytes):
+                return obj.decode("utf-8", errors="replace")
+            if isinstance(obj, dict):
+                return {k: _sanitize(v) for k, v in obj.items()}
+            if isinstance(obj, (list, tuple)):
+                return [_sanitize(item) for item in obj]
+            return obj
+
+        sanitized_errors = _sanitize(exc.errors())
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
@@ -116,7 +127,7 @@ def register_exception_handlers(app: FastAPI):
                 "error": {
                     "code": "VALIDATION_ERROR",
                     "message": "Input validation failed",
-                    "details": {"errors": exc.errors()}
+                    "details": {"errors": sanitized_errors}
                 }
             }
         )

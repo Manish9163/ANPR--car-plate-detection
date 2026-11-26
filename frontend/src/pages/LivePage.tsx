@@ -8,7 +8,13 @@ import {
   Activity,
   Radio,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import {
+  Button,
+  SpotlightCard,
+  RadialGlowButton,
+  Badge,
+} from '@/components/ui';
+import { NineteenStageValidation } from '@/components/NineteenStageValidation';
 import { api } from '@/services/api';
 import type { RecognitionResult } from '@/types';
 
@@ -311,7 +317,7 @@ export function LivePage() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fade-in">
+    <div className="p-6 sm:p-8 lg:p-12 max-w-7xl mx-auto space-y-10 lg:space-y-12 animate-fade-in">
       {/* ── Header ── */}
       <div className="border-b border-border-subtle pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -347,10 +353,9 @@ export function LivePage() {
             </>
           ) : (
             <>
-              <Button variant="primary" size="sm" onClick={startSimulatedFeed}>
-                <Radio className="w-3.5 h-3.5 mr-1.5" />
+              <RadialGlowButton variant="accent" size="sm" onClick={startSimulatedFeed} icon={<Radio className="w-3.5 h-3.5" />}>
                 Simulate Checkpoint Stream
-              </Button>
+              </RadialGlowButton>
               <Button variant="secondary" size="sm" onClick={startWebcam}>
                 <Webcam className="w-3.5 h-3.5 mr-1.5" />
                 Connect Live Camera
@@ -371,14 +376,14 @@ export function LivePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Camera Viewport */}
         <div className="lg:col-span-8 space-y-3">
-          <div className="relative rounded-lg overflow-hidden bg-black aspect-video border border-border-default flex items-center justify-center">
+          <SpotlightCard className="p-2 relative rounded-2xl overflow-hidden bg-zinc-950 aspect-video border border-white/[0.08] flex items-center justify-center">
             {/* Webcam Video */}
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              className={`w-full h-full object-cover ${mode === 'webcam' ? 'block' : 'hidden'}`}
+              className={`w-full h-full object-cover rounded-xl ${mode === 'webcam' ? 'block' : 'hidden'}`}
             />
             <canvas ref={canvasRef} className="hidden" />
 
@@ -387,28 +392,27 @@ export function LivePage() {
               ref={simCanvasRef}
               width={1280}
               height={720}
-              className={`w-full h-full object-contain ${mode === 'simulated' ? 'block' : 'hidden'}`}
+              className={`w-full h-full object-contain rounded-xl ${mode === 'simulated' ? 'block' : 'hidden'}`}
             />
 
             {/* Offline Placeholder */}
             {mode === 'idle' && (
               <div className="text-center space-y-4 p-8 max-w-md">
-                <div className="w-12 h-12 rounded-full bg-bg-surface border border-border-default flex items-center justify-center mx-auto text-text-muted">
-                  <Webcam className="w-6 h-6 text-accent" />
+                <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-white/[0.08] flex items-center justify-center mx-auto text-teal-400">
+                  <Webcam className="w-7 h-7" />
                 </div>
                 <div>
-                  <span className="text-base font-semibold text-text-primary block">
-                    Optical Feed Ready
+                  <span className="text-base font-bold text-white block">
+                    Optical Feed Standby
                   </span>
-                  <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                     Launch the simulated highway checkpoint stream to test YOLOv8 plate extraction without hardware, or connect your physical webcam.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                  <Button variant="primary" size="sm" onClick={startSimulatedFeed}>
-                    <Radio className="w-3.5 h-3.5 mr-1.5" />
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <RadialGlowButton variant="accent" size="sm" onClick={startSimulatedFeed} icon={<Radio className="w-3.5 h-3.5" />}>
                     Launch Checkpoint Feed
-                  </Button>
+                  </RadialGlowButton>
                   <Button variant="secondary" size="sm" onClick={startWebcam}>
                     <Webcam className="w-3.5 h-3.5 mr-1.5" />
                     Connect Webcam
@@ -420,108 +424,142 @@ export function LivePage() {
             {mode !== 'idle' && (
               <>
                 {/* HUD Overlay Bar */}
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-mono pointer-events-none">
-                  <div className="flex items-center gap-2 bg-black/80 px-2.5 py-1 rounded border border-white/10 text-white">
+                <div className="absolute top-4 left-4 right-4 flex items-center justify-between text-xs font-mono pointer-events-none">
+                  <div className="flex items-center gap-2 bg-black/80 px-3 py-1.5 rounded-full border border-white/10 text-white backdrop-blur-md">
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                     <span>{mode === 'simulated' ? 'SIM CHECKPOINT FEED · ACTIVE' : 'LIVE WEBCAM STREAM'}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 bg-black/80 px-2.5 py-1 rounded border border-white/10 text-text-secondary">
-                    <Activity className="w-3.5 h-3.5 text-accent" />
-                    <span>{fps > 0 ? `${fps} FPS` : 'Ready'}</span>
+                  <div className="flex items-center gap-2 bg-black/80 px-3 py-1.5 rounded-full border border-white/10 text-zinc-300 backdrop-blur-md">
+                    <Activity className="w-3.5 h-3.5 text-teal-400" />
+                    <span className="font-bold">{fps > 0 ? `${fps} FPS` : 'Ready'}</span>
                   </div>
                 </div>
 
                 {/* Subtitle scan prompt */}
-                <div className="absolute bottom-3 left-3 right-3 text-center pointer-events-none">
-                  <div className="inline-block bg-black/80 px-3 py-1 rounded border border-white/10 text-xs text-text-secondary font-mono">
+                <div className="absolute bottom-4 left-4 right-4 text-center pointer-events-none">
+                  <div className="inline-block bg-black/80 px-4 py-1.5 rounded-full border border-white/10 text-[11px] text-zinc-300 font-mono backdrop-blur-md">
                     YOLOv8 PLATE TRACKING ACTIVE · SUB-150MS EDGE INFERENCE
                   </div>
                 </div>
               </>
             )}
-          </div>
+          </SpotlightCard>
         </div>
 
         {/* Real-time Side Panel */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="p-5 rounded-lg bg-bg-surface border border-border-default space-y-4">
-            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block">
-              Active Stream Detection
-            </span>
+        <div className="lg:col-span-4 space-y-5">
+          <SpotlightCard className="p-6 sm:p-7 space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
+                Active Stream Detection
+              </span>
+              <Badge variant={currentResult ? 'success' : 'default'} dot={Boolean(currentResult)}>
+                {currentResult ? 'Identified' : 'Scanning'}
+              </Badge>
+            </div>
 
             {currentResult ? (
               <div className="space-y-4 animate-fade-in">
-                <div className="flex flex-col items-center justify-center p-4 bg-bg-primary rounded border border-border-default">
-                  <div className="plate-badge mb-1">
+                <div className="flex flex-col items-center justify-center p-6 bg-zinc-950/80 rounded-xl border border-white/[0.08]">
+                  <div className="plate-badge mb-1.5">
                     <span>{currentResult.plate_number || 'DETECTING...'}</span>
                   </div>
-                  <span className="text-[0.625rem] text-text-muted font-mono uppercase tracking-widest">
+                  <span className="text-[0.625rem] text-teal-400 font-mono uppercase tracking-widest">
                     Live Verified
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded bg-bg-elevated border border-border-subtle">
-                    <span className="text-[0.625rem] text-text-muted uppercase block">Confidence</span>
-                    <span className="font-mono font-bold text-text-primary">
+                  <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-white/[0.04]">
+                    <span className="text-[0.625rem] text-zinc-400 uppercase block">Confidence</span>
+                    <span className="font-mono font-bold text-teal-400 text-sm">
                       {Math.round((currentResult.confidence || 0) * 100)}%
                     </span>
                   </div>
-                  <div className="p-2.5 rounded bg-bg-elevated border border-border-subtle">
-                    <span className="text-[0.625rem] text-text-muted uppercase block">Latency</span>
-                    <span className="font-mono font-bold text-text-primary">
+                  <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-white/[0.04]">
+                    <span className="text-[0.625rem] text-zinc-400 uppercase block">Latency</span>
+                    <span className="font-mono font-bold text-white text-sm">
                       {Math.round(currentResult.processing_time_ms || 0)} ms
                     </span>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="py-8 text-center text-xs text-text-muted">
+              <div className="py-10 text-center text-xs text-zinc-500 font-mono">
                 No plate detected in current frame yet.
               </div>
             )}
-          </div>
+          </SpotlightCard>
 
           {/* Recent Live Detections Feed */}
-          <div className="p-5 rounded-lg bg-bg-surface border border-border-default space-y-3">
+          <SpotlightCard className="p-6 sm:p-7 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block">
+              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
                 Session Stream Feed ({recentDetections.length})
               </span>
               {recentDetections.length > 0 && (
-                <span className="text-[0.68rem] text-accent font-mono">Real-time</span>
+                <span className="text-[0.68rem] text-teal-400 font-mono font-semibold">Real-time</span>
               )}
             </div>
 
             {recentDetections.length === 0 ? (
-              <p className="text-xs text-text-muted py-4 text-center">
+              <p className="text-xs text-zinc-500 py-4 text-center">
                 Detections captured during this session will appear here in chronological order.
               </p>
             ) : (
-              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
                 {recentDetections.map((d, i) => (
                   <div
                     key={i}
-                    className="p-2.5 rounded bg-bg-elevated/60 border border-border-subtle flex items-center justify-between text-xs animate-fade-in"
+                    className="p-3 rounded-xl bg-zinc-950/60 border border-white/[0.04] flex items-center justify-between text-xs hover:border-white/[0.08] transition-colors"
                   >
                     <div className="flex flex-col">
-                      <span className="font-mono font-bold text-text-primary">
+                      <span className="font-mono font-bold text-white">
                         {d.plate_number}
                       </span>
                       {d.vehicle_type && (
-                        <span className="text-[0.68rem] text-text-muted">{d.vehicle_type}</span>
+                        <span className="text-[0.68rem] text-zinc-400">{d.vehicle_type}</span>
                       )}
                     </div>
-                    <span className="text-text-muted font-mono text-[0.68rem]">
+                    <span className="text-teal-400 font-mono font-bold text-xs">
                       {Math.round((d.confidence || 0) * 100)}%
                     </span>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </SpotlightCard>
         </div>
+      </div>
+
+      {/* ── 19-Stage Computer Vision Verification & Validation Suite ── */}
+      <div className="pt-10 sm:pt-14 mt-10 sm:mt-14 border-t border-white/[0.08] space-y-8 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
+              <span className="text-[11px] font-mono tracking-widest text-teal-400 uppercase font-semibold">
+                Live Sensor Telemetry
+              </span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              19-Stage Real-Time Frame Verification
+            </h2>
+          </div>
+          <p className="text-xs text-zinc-400 max-w-md leading-relaxed">
+            Streaming visual inspections across all 19 CV stages dynamically synchronized with the checkpoint feed.
+          </p>
+        </div>
+
+        <NineteenStageValidation
+          recognition={currentResult}
+          plateText={
+            currentResult?.plate_number ||
+            recentDetections[0]?.plate_number ||
+            (mode === 'simulated' ? SIMULATED_VEHICLES[simVehicleIndex.current % SIMULATED_VEHICLES.length].plate : 'DL 01 AB 1234')
+          }
+        />
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ import {
   Activity,
   Layers,
   Clock,
-  BookOpen,
   Shield,
   LogOut,
   User as UserIcon,
@@ -32,7 +31,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[var(--border-subtle)] bg-[rgba(6,9,17,0.85)] backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Brand Logo */}
         <div
           className="flex items-center gap-3 cursor-pointer select-none"
           onClick={() => setActiveTab('scanner')}
@@ -55,7 +53,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Navigation Tabs */}
         <nav className="hidden md:flex items-center gap-1 bg-[rgba(15,23,42,0.6)] p-1 rounded-xl border border-[var(--border-subtle)]">
           <button
             className={`btn px-3 py-1.5 text-xs ${
@@ -93,27 +90,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Clock className="w-3.5 h-3.5" />
             History
           </button>
-          <button
-            className={`btn px-3 py-1.5 text-xs ${
-              activeTab === 'viva' ? 'btn-primary' : 'btn-secondary'
-            }`}
-            onClick={() => setActiveTab('viva')}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            Viva Guide
-          </button>
         </nav>
 
-        {/* System Health & Auth */}
         <div className="flex items-center gap-3">
-          {/* Health status badge */}
           <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[rgba(255,255,255,0.03)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <Cpu className="w-3 h-3 text-cyan-400" />
             <span>{systemHealth?.acceleration?.device || 'Engine Active'}</span>
           </div>
 
-          {/* User Auth Info */}
           {currentUser ? (
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[rgba(15,23,42,0.8)] border border-[var(--border-subtle)]">

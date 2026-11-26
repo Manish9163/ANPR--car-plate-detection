@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Form, Request, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
@@ -28,10 +28,17 @@ def register(request: RegisterRequest, req: Request, db: Session = Depends(get_d
     }
 
 @router.post("/login")
-def login(request: LoginRequest, req: Request, db: Session = Depends(get_db)):
+def login(
+    req: Request,
+    username: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+):
     """Authenticate and receive access + refresh token pair."""
     ip_address = req.client.host if req.client else None
-    token_response = AuthService.login(db=db, request=request, ip_address=ip_address)
+    # Build a LoginRequest from form fields — 'username' field carries the email
+    login_request = LoginRequest(email=username, password=password)
+    token_response = AuthService.login(db=db, request=login_request, ip_address=ip_address)
     return {
         "success": True,
         "data": token_response,

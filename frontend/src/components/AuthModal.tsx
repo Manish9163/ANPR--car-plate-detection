@@ -31,7 +31,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       if (tab === 'login') {
         const formData = new FormData();
-        formData.append('username', email || username); // OAuth2 expects username field
+        formData.append('username', email || username); 
         formData.append('password', password);
         const data = await api.login(formData);
         onSuccess(data.user);
@@ -66,7 +66,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
       <div className="glass-panel w-full max-w-md p-6 relative bg-[rgba(15,23,42,0.95)] border border-[var(--border-subtle)] shadow-2xl">
-        {/* Close Button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white"
@@ -74,7 +73,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mx-auto mb-2">
             <Lock className="w-6 h-6" />
@@ -82,12 +80,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <h3 className="text-lg font-bold text-white">
             {tab === 'login' ? 'Sign In to PlateVision' : 'Create User Account'}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Argon2id encrypted authentication with JWT token management
-          </p>
         </div>
 
-        {/* Tab Toggle */}
         <div className="flex rounded-xl p-1 bg-[rgba(10,16,30,0.8)] border border-[var(--border-subtle)] mb-4">
           <button
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
@@ -113,7 +107,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-3">
           {tab === 'register' && (
             <div>
@@ -177,7 +170,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </button>
         </form>
 
-        {/* 1-Click Quick Demo Accounts */}
         <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] text-center space-y-2">
           <span className="text-[0.68rem] font-semibold text-[var(--text-muted)] flex items-center justify-center gap-1">
             <Zap className="w-3 h-3 text-amber-400" />

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Canvas } from '@react-three/fiber';
 import { ScanLine, Mail, Lock, User } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ParticleField } from '@/components/three/ParticleField';
 import { api } from '@/services/api';
 
 export function RegisterPage() {
@@ -29,24 +32,42 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6 relative overflow-hidden">
+      {/* 3D Particle Background */}
+      <div className="absolute inset-0 z-0">
+        <Canvas camera={{ position: [0, 0, 8], fov: 50 }} gl={{ alpha: true }} dpr={[1, 1]}>
+          <Suspense fallback={null}>
+            <ParticleField count={200} color="#0d9488" size={0.008} spread={20} speed={0.03} />
+          </Suspense>
+        </Canvas>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-sm relative z-10 bg-zinc-950/60 backdrop-blur-2xl rounded-2xl border border-white/[0.08] p-8"
+      >
         <div className="flex items-center gap-2.5 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-900/30">
             <ScanLine className="w-4 h-4 text-white" strokeWidth={2.5} />
           </div>
           <span className="text-base font-bold text-text-primary tracking-tight">PlateVision</span>
         </div>
 
-        <h2 className="text-xl font-bold text-text-primary mb-1">Create account</h2>
+        <h2 className="text-2xl font-bold text-text-primary mb-1">Create account</h2>
         <p className="text-sm text-text-muted mb-6">
           Register to access recognition history, analytics, and admin features.
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-error-muted border border-error/20 text-sm text-error">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-4 p-3 rounded-xl bg-error-muted border border-error/20 text-sm text-error"
+          >
             {error}
-          </div>
+          </motion.div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -89,7 +110,7 @@ export function RegisterPage() {
             Sign in
           </Link>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 }

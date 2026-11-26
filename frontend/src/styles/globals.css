@@ -1,42 +1,46 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-
-
 @theme {
-  /* ── Color Palette ── */
-  --color-bg-primary: #09090b;
-  --color-bg-surface: #18181b;
-  --color-bg-elevated: #27272a;
-  --color-bg-overlay: rgba(9, 9, 11, 0.8);
+  /* ── Stitch: Obsidian Telemetry Tactical Palette ── */
+  --color-bg-primary: #07090e;
+  --color-bg-surface: #0a0f1d;
+  --color-bg-elevated: #161b2a;
+  --color-bg-overlay: rgba(7, 9, 14, 0.85);
 
-  --color-border-default: #27272a;
-  --color-border-subtle: #1f1f23;
-  --color-border-active: #3f3f46;
-  --color-border-focus: #0d9488;
+  --color-border-default: rgba(255, 255, 255, 0.08);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-active: #3a494b;
+  --color-border-focus: #00f2fe;
 
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #71717a;
-  --color-text-disabled: #52525b;
+  --color-text-primary: #dee2f6;
+  --color-text-secondary: #b9cacb;
+  --color-text-muted: #849495;
+  --color-text-disabled: #4b5563;
 
-  --color-accent: #0d9488;
-  --color-accent-hover: #14b8a6;
-  --color-accent-muted: rgba(13, 148, 136, 0.15);
-  --color-accent-text: #2dd4bf;
+  --color-accent: #00f2fe;
+  --color-accent-hover: #38bdf8;
+  --color-accent-muted: rgba(0, 242, 254, 0.15);
+  --color-accent-text: #00f2fe;
 
-  --color-success: #22c55e;
-  --color-success-muted: rgba(34, 197, 94, 0.12);
-  --color-warning: #eab308;
-  --color-warning-muted: rgba(234, 179, 8, 0.12);
+  --color-secondary: #8b5cf6;
+  --color-secondary-muted: rgba(139, 92, 246, 0.15);
+  --color-tertiary: #0dd3ba;
+  --color-tertiary-muted: rgba(13, 211, 186, 0.15);
+
+  --color-success: #10b981;
+  --color-success-muted: rgba(16, 185, 129, 0.14);
+  --color-warning: #f59e0b;
+  --color-warning-muted: rgba(245, 158, 11, 0.14);
   --color-error: #ef4444;
-  --color-error-muted: rgba(239, 68, 68, 0.12);
-  --color-info: #3b82f6;
-  --color-info-muted: rgba(59, 130, 246, 0.12);
+  --color-error-muted: rgba(239, 68, 68, 0.14);
+  --color-info: #00f2fe;
+  --color-info-muted: rgba(0, 242, 254, 0.14);
 
   /* ── Typography ── */
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  --font-display: 'Space Grotesk', var(--font-sans);
+  --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
   /* ── Spacing (8px base) ── */
   --spacing-0: 0px;
@@ -81,17 +85,6 @@
   --z-toast: 500;
 }
 
-/* ═══════════════════════════════════════════════════════
-   Base Resets
-   ═══════════════════════════════════════════════════════ */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
 
 html {
   -webkit-font-smoothing: antialiased;
@@ -112,16 +105,11 @@ body {
   overflow-x: clip;
 }
 
-
-/* ── Selection ── */
 ::selection {
   background-color: rgba(13, 148, 136, 0.3);
   color: var(--color-text-primary);
 }
 
-/* ═══════════════════════════════════════════════════════
-   Scrollbar — Minimal, unobtrusive
-   ═══════════════════════════════════════════════════════ */
 
 ::-webkit-scrollbar {
   width: 6px;
@@ -141,15 +129,11 @@ body {
   background: var(--color-text-muted);
 }
 
-/* Firefox */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-active) transparent;
 }
 
-/* ═══════════════════════════════════════════════════════
-   Typography Scale
-   ═══════════════════════════════════════════════════════ */
 
 h1,
 h2,
@@ -203,19 +187,12 @@ kbd {
   font-family: var(--font-mono);
 }
 
-/* ═══════════════════════════════════════════════════════
-   Focus States — Visible, accessible
-   ═══════════════════════════════════════════════════════ */
 
 :focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
-/* ═══════════════════════════════════════════════════════
-   Utility: Animations
-   Only fade-in and slide transitions. Nothing excessive.
-   ═══════════════════════════════════════════════════════ */
 
 @keyframes fadeIn {
   from {
@@ -284,10 +261,12 @@ kbd {
     top: 0%;
     opacity: 0.2;
   }
+
   50% {
     top: 100%;
     opacity: 0.8;
   }
+
   100% {
     top: 0%;
     opacity: 0.2;
@@ -298,9 +277,6 @@ kbd {
   animation: scanBeam 4s ease-in-out infinite;
 }
 
-/* ═══════════════════════════════════════════════════════
-   Reduced Motion — Respect user preference
-   ═══════════════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -316,10 +292,6 @@ kbd {
     scroll-behavior: auto;
   }
 }
-
-/* ═══════════════════════════════════════════════════════
-   License Plate Badge — Realistic Indian plate
-   ═══════════════════════════════════════════════════════ */
 
 .plate-badge {
   font-family: var(--font-mono);
@@ -363,4 +335,361 @@ kbd {
   background: linear-gradient(180deg, #15803d 0%, #166534 100%);
   color: #ffffff;
   border-color: #14532d;
+}
+
+.plate-badge-green-comm {
+  background: linear-gradient(180deg, #15803d 0%, #166534 100%);
+  color: #facc15;
+  border-color: #14532d;
+}
+
+.plate-badge-black {
+  background: linear-gradient(180deg, #27272a 0%, #09090b 100%);
+  color: #facc15;
+  border-color: #52525b;
+}
+
+.plate-badge-military {
+  background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+.plate-badge-military::before {
+  content: "MoD";
+  background: #334155;
+}
+
+.plate-badge-diplomatic {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #0369a1;
+}
+
+.plate-badge-diplomatic::before {
+  content: "CD/UN";
+  background: #0369a1;
+}
+
+.plate-badge-temp {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #ffffff;
+  border-color: #7f1d1d;
+}
+
+/* ═══════════════════════════════════════════
+   CarLoader – Cinematic Car Driving Animation
+   ═══════════════════════════════════════════ */
+
+.car-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem 1rem;
+  user-select: none;
+}
+
+/* ── Road ── */
+.car-loader__road {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  height: 70px;
+  background: linear-gradient(180deg, #18181b 0%, #27272a 50%, #18181b 100%);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Scrolling dashed lane markers */
+.car-loader__lane-marks {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 200%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.25) 0px,
+      rgba(255, 255, 255, 0.25) 18px,
+      transparent 18px,
+      transparent 36px);
+  animation: laneScroll 1.2s linear infinite;
+}
+
+@keyframes laneScroll {
+  0% {
+    transform: translateY(-50%) translateX(0);
+  }
+
+  100% {
+    transform: translateY(-50%) translateX(-50%);
+  }
+}
+
+/* ── Car Container ── */
+.car-loader__car {
+  position: absolute;
+  width: 80px;
+  height: 36px;
+  top: 50%;
+  transform: translateY(-55%);
+  /* Driving loop: left → right */
+  animation: carDrive 3s ease-in-out infinite;
+  filter: drop-shadow(0 4px 12px rgba(45, 212, 191, 0.15));
+}
+
+@keyframes carDrive {
+  0% {
+    left: -20%;
+  }
+
+  50% {
+    left: 55%;
+  }
+
+  100% {
+    left: -20%;
+  }
+}
+
+/* Exit animation: accelerate forward + dive down */
+.car-loader--exit .car-loader__car {
+  animation: carExit 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes carExit {
+  0% {
+    left: 40%;
+    transform: translateY(-55%) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+
+  40% {
+    left: 75%;
+    transform: translateY(-55%) rotate(0deg) scale(1.05);
+    opacity: 1;
+  }
+
+  100% {
+    left: 110%;
+    transform: translateY(120%) rotate(12deg) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* ── Car SVG ── */
+.car-loader__car-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── Headlight Glow ── */
+.car-loader__headlight {
+  position: absolute;
+  right: -14px;
+  top: 42%;
+  width: 28px;
+  height: 10px;
+  background: radial-gradient(ellipse at left center, rgba(254, 249, 195, 0.5), transparent 70%);
+  border-radius: 50%;
+  animation: headlightPulse 1.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes headlightPulse {
+  0% {
+    opacity: 0.4;
+    width: 24px;
+  }
+
+  100% {
+    opacity: 0.8;
+    width: 32px;
+  }
+}
+
+/* ── Wheels ── */
+.car-loader__wheel {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  bottom: 2px;
+  background: radial-gradient(circle, #71717a 40%, #3f3f46 60%, #27272a 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.6);
+  animation: wheelSpin 0.4s linear infinite;
+}
+
+.car-loader__wheel--rear {
+  left: 14%;
+}
+
+.car-loader__wheel--front {
+  right: 14%;
+}
+
+@keyframes wheelSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Add spokes via pseudo-element */
+.car-loader__wheel::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+/* ── Exhaust / Dust Particles ── */
+.car-loader__exhaust {
+  position: absolute;
+  left: 8%;
+  top: 52%;
+  display: flex;
+  gap: 4px;
+}
+
+.car-loader__exhaust span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(161, 161, 170, 0.3);
+  animation: exhaustPuff 1s ease-out infinite;
+}
+
+.car-loader__exhaust span:nth-child(2) {
+  animation-delay: 0.25s;
+  width: 4px;
+  height: 4px;
+}
+
+.car-loader__exhaust span:nth-child(3) {
+  animation-delay: 0.5s;
+  width: 3px;
+  height: 3px;
+}
+
+@keyframes exhaustPuff {
+  0% {
+    opacity: 0.6;
+    transform: translate(0, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-16px, -6px) scale(2);
+  }
+}
+
+/* Exit: hide exhaust */
+.car-loader--exit .car-loader__exhaust {
+  animation: fadeOut 0.3s ease forwards;
+}
+
+/* ── Info Text ── */
+.car-loader__info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 280px;
+}
+
+.car-loader__step {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #e4e4e7;
+  text-align: center;
+  letter-spacing: 0.03em;
+  min-height: 1.25rem;
+  animation: stepFade 0.35s ease-out;
+}
+
+@keyframes stepFade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.car-loader__progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: #27272a;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.car-loader__progress-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #14b8a6, #22d3ee);
+  transition: width 0.35s ease-out;
+}
+
+.car-loader__percent {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #a1a1aa;
+}
+
+/* Exit: fade the info text */
+.car-loader--exit .car-loader__info {
+  animation: fadeOut 0.5s ease forwards;
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Freeze wheels on exit */
+.car-loader--exit .car-loader__wheel {
+  animation: wheelSpin 0.15s linear infinite;
+}
+
+/* Road subtle glow on exit */
+.car-loader--exit .car-loader__road {
+  animation: roadFlash 0.6s ease-out forwards;
+}
+
+@keyframes roadFlash {
+  0% {
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+
+  30% {
+    border-color: rgba(45, 212, 191, 0.3);
+  }
+
+  100% {
+    border-color: rgba(255, 255, 255, 0.06);
+  }
 }

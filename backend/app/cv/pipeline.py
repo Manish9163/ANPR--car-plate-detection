@@ -129,6 +129,8 @@ class CVPipeline:
         timings["enhancement_ms"] = round(t_enh, 2)
         all_stages.extend(enh_stages)
 
+        timings["total_cv_ms"] = round(sum(timings.values()), 2)
+
         return CVPipelineResult(
             original_image=original_img,
             preprocessed_image=preprocessed_img,

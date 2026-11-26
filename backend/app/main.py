@@ -10,11 +10,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+import threading
 from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.db.seed import init_db
 from backend.app.api.routes import health, auth, users, anpr, recognitions, analytics
+from backend.app.services.parallel_inference import parallel_model_manager
 
 
 @asynccontextmanager
@@ -26,6 +28,9 @@ async def lifespan(app: FastAPI):
         init_db(db)
     finally:
         db.close()
+
+    # Pre-warm dual AI models in background thread (zero startup delay, warm RAM)
+    threading.Thread(target=parallel_model_manager.warmup, daemon=True, name="AI-Warmup").start()
     yield
 
 

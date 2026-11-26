@@ -18,24 +18,24 @@ export function AdminUsersPage() {
       username: 'admin',
       email: 'admin@platevision.local',
       role: 'ADMIN',
-      is_active: true,
       created_at: '2026-09-01T08:00:00Z',
+      is_active: true
     },
     {
       id: 'usr_operator',
       username: 'toll_operator_01',
       email: 'operator1@platevision.local',
       role: 'OPERATOR',
-      is_active: true,
       created_at: '2026-09-05T10:30:00Z',
+      is_active: true
     },
     {
       id: 'usr_inspector',
       username: 'traffic_police_inq',
       email: 'inquiry@traffic.gov.in',
       role: 'VIEWER',
-      is_active: true,
       created_at: '2026-09-10T14:15:00Z',
+      is_active: true
     },
   ]);
 
@@ -59,8 +59,8 @@ export function AdminUsersPage() {
       username: newUsername,
       email: newEmail,
       role: newRole,
-      is_active: true,
       created_at: new Date().toISOString(),
+      is_active: true
     };
 
     setUsers((prev) => [newUser, ...prev]);

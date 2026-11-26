@@ -2,7 +2,6 @@
 Unit tests for Argon2id hashing, JWT token creation, and validation
 """
 
-import pytest
 from backend.app.core.security import (
     hash_password,
     verify_password,

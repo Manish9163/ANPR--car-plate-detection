@@ -94,27 +94,54 @@ def try_perspective_correction(
             pts = approx.reshape(4, 2).astype("float32")
             skew_angle = compute_skew_angle(pts)
 
-            if skew_angle > skew_threshold:
+            if skew_angle > skew_threshold and skew_angle < 45.0:
                 corrected = four_point_transform(plate_crop, pts)
-                if corrected.shape[0] < 10 or corrected.shape[1] < 10:
-                    continue  # degenerate warp, skip
+                if corrected.shape[0] >= 12 and corrected.shape[1] >= 25:
+                    stage = PipelineStage(
+                        id="perspective_correction",
+                        title="Perspective Correction",
+                        stage_number=stage_offset + 1,
+                        description=f"Skew of {skew_angle:.1f}° detected (threshold: {skew_threshold}°). Applied 4-point perspective warp to rectify plate.",
+                        algorithm="cv2.getPerspectiveTransform + cv2.warpPerspective",
+                        parameters={"skew_angle": round(skew_angle, 2), "threshold": skew_threshold},
+                        metrics={"original_size": f"{plate_crop.shape[1]}x{plate_crop.shape[0]}", "corrected_size": f"{corrected.shape[1]}x{corrected.shape[0]}"},
+                        image=corrected.copy(),
+                        base64_preview=_encode_image_base64(corrected),
+                    )
+                    return corrected, stage
 
+    # Fallback: minAreaRect affine deskew for tilted plates without 4 clean sharp corners
+    total_area = plate_crop.shape[0] * plate_crop.shape[1]
+    for cnt in contours[:3]:
+        area = cv2.contourArea(cnt)
+        if area > 0.12 * total_area:
+            rect = cv2.minAreaRect(cnt)
+            (w_r, h_r) = rect[1]
+            angle = rect[-1]
+            if w_r < h_r:
+                rot_angle = angle + 90.0 if angle < 0 else angle - 90.0
+            else:
+                rot_angle = angle
+
+            if skew_threshold < abs(rot_angle) <= 35.0:
+                h, w = plate_crop.shape[:2]
+                center = (w // 2, h // 2)
+                M = cv2.getRotationMatrix2D(center, rot_angle, 1.0)
+                rotated = cv2.warpAffine(plate_crop, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
                 stage = PipelineStage(
                     id="perspective_correction",
-                    title="Perspective Correction",
+                    title="Perspective Correction (Affine Deskew)",
                     stage_number=stage_offset + 1,
-                    description=f"Skew of {skew_angle:.1f}° detected (threshold: {skew_threshold}°). Applied 4-point perspective warp to rectify plate.",
-                    algorithm="cv2.getPerspectiveTransform + cv2.warpPerspective",
-                    parameters={"skew_angle": round(skew_angle, 2), "threshold": skew_threshold},
-                    metrics={"original_size": f"{plate_crop.shape[1]}x{plate_crop.shape[0]}", "corrected_size": f"{corrected.shape[1]}x{corrected.shape[0]}"},
-                    image=corrected.copy(),
-                    base64_preview=_encode_image_base64(corrected),
+                    description=f"Plate tilt of {rot_angle:.1f}° detected. Rotated crop to horizontal alignment.",
+                    algorithm="cv2.minAreaRect + cv2.warpAffine",
+                    parameters={"skew_angle": round(rot_angle, 2), "threshold": skew_threshold},
+                    metrics={"original_size": f"{w}x{h}"},
+                    image=rotated.copy(),
+                    base64_preview=_encode_image_base64(rotated),
                 )
-                return corrected, stage
-            else:
-                return plate_crop, _make_skip_stage(plate_crop, f"Skew angle ({skew_angle:.1f}°) below threshold ({skew_threshold}°). No correction needed.", stage_offset)
+                return rotated, stage
 
-    return plate_crop, _make_skip_stage(plate_crop, "No valid quadrilateral contour found for perspective correction.", stage_offset)
+    return plate_crop, _make_skip_stage(plate_crop, "No significant skew detected or no valid quadrilateral contour found.", stage_offset)
 
 
 def _make_skip_stage(img: np.ndarray, reason: str, stage_offset: int) -> PipelineStage:

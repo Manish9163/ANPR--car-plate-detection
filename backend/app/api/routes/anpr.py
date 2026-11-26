@@ -35,8 +35,8 @@ class WebcamFrameRequest(BaseModel):
 def _validate_image_file(file: UploadFile) -> None:
     """Validate image file extension and MIME type."""
     ext = os.path.splitext(file.filename or "")[1].lower()
-    allowed_exts = [".jpg", ".jpeg", ".png", ".webp"]
-    if ext not in allowed_exts:
+    allowed_exts = [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif", ".jfif", ".pjpeg", ".avif"]
+    if ext and ext not in allowed_exts:
         raise ValidationException(
             f"Unsupported file format '{ext}'. Allowed extensions: {', '.join(allowed_exts)}"
         )

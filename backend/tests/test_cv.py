@@ -4,7 +4,6 @@ Unit tests for Computer Vision transformations and perspective geometry
 
 import numpy as np
 import cv2
-import pytest
 from backend.app.cv.preprocessor import Preprocessor
 from backend.app.cv.perspective import order_points, compute_skew_angle
 

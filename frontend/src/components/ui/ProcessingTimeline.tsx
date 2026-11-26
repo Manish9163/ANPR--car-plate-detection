@@ -19,12 +19,10 @@ export function ProcessingTimeline({ steps, compact }: ProcessingTimelineProps) 
           className={`flex items-center gap-3 ${compact ? 'py-0.5' : 'py-1'}`}
           role="listitem"
         >
-          {/* Step number */}
           <span className="text-[0.625rem] font-mono text-text-disabled w-4 text-right shrink-0">
             {String(i + 1).padStart(2, '0')}
           </span>
 
-          {/* Status icon */}
           <span className="shrink-0">
             {step.status === 'complete' ? (
               <Check className="w-3.5 h-3.5 text-success" strokeWidth={3} />
@@ -35,7 +33,6 @@ export function ProcessingTimeline({ steps, compact }: ProcessingTimelineProps) 
             )}
           </span>
 
-          {/* Label */}
           <span
             className={`text-sm ${
               step.status === 'complete'

@@ -7,7 +7,12 @@ import {
   MapPin,
   BarChart3,
 } from 'lucide-react';
-import { Stat } from '@/components/ui/Stat';
+import {
+  Stat,
+  SpotlightCard,
+  GlowBorderCard,
+  Badge,
+} from '@/components/ui';
 import { api } from '@/services/api';
 
 export function AnalyticsPage() {
@@ -29,7 +34,7 @@ export function AnalyticsPage() {
     ? Math.round(overview.performance.avg_processing_time_ms)
     : 140;
 
-  // Stage latency breakdown for viva defense & architectural performance review
+  // Stage latency breakdown & architectural performance telemetry
   const stageBreakdown = [
     { name: 'YOLOv8 Detection & Localization', ms: Math.round(avgLatency * 0.30), pct: 30, color: 'bg-accent' },
     { name: 'Morphology & Bilateral Filter', ms: Math.round(avgLatency * 0.13), pct: 13, color: 'bg-info' },
@@ -60,30 +65,30 @@ export function AnalyticsPage() {
     : '94.2%';
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-fade-in">
+    <div className="p-6 sm:p-8 lg:p-12 max-w-7xl mx-auto space-y-10 lg:space-y-12 animate-fade-in">
       {/* ── Page Header ── */}
-      <div className="border-b border-border-subtle pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="border-b border-border-subtle pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Pipeline Analytics &amp; Benchmarks
           </h1>
-          <p className="text-sm text-text-muted mt-1">
+          <p className="text-xs sm:text-sm text-text-muted mt-1">
             Real-time inference profiling, state distribution, and optical accuracy histograms.
           </p>
         </div>
 
         {/* Time range toggle */}
-        <div className="flex items-center gap-1 p-1 bg-bg-surface rounded-lg border border-border-default">
+        <div className="flex items-center gap-1.5 p-1.5 bg-zinc-950/90 rounded-xl border border-white/[0.08] shadow-inner">
           {(['today', '7d', '30d', 'all'] as const).map((r) => (
             <button
               key={r}
               onClick={() => setTimeRange(r)}
               className={`
-                px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer
+                px-4 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer
                 ${
                   timeRange === r
-                    ? 'bg-accent text-white font-semibold'
-                    : 'text-text-muted hover:text-text-primary'
+                    ? 'bg-teal-600 text-white shadow-md shadow-teal-950/50'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
                 }
               `}
             >
@@ -94,7 +99,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* ── High-Level Performance Metrics ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
         <Stat
           label="Total Recognitions"
           value={totalScans}
@@ -126,21 +131,25 @@ export function AnalyticsPage() {
       </div>
 
       {/* ── Two Analytics Columns ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         {/* Left: Pipeline Latency Breakdown */}
-        <div className="lg:col-span-7 p-6 rounded-lg bg-bg-surface border border-border-default space-y-6">
-          <div>
-            <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-accent" />
-              Pipeline Inference Profile (Per Stage)
-            </h2>
-            <p className="text-xs text-text-muted mt-0.5">
-              Execution latency breakdown across each transformation stage ({avgLatency} ms mean total).
-            </p>
+        <GlowBorderCard glowColor="teal" interactive className="lg:col-span-7">
+          <div className="p-7 sm:p-8 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-teal-400" />
+                Pipeline Inference Profile (Per Stage)
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Execution latency breakdown across each transformation stage ({avgLatency} ms mean total).
+              </p>
+            </div>
+            <Badge variant="accent">Sub-150ms</Badge>
           </div>
 
           {/* Stacked bar */}
-          <div className="w-full h-3.5 rounded-full bg-bg-elevated overflow-hidden flex shadow-inner">
+          <div className="w-full h-3 rounded-full bg-zinc-800/80 overflow-hidden flex shadow-inner border border-white/[0.04]">
             {stageBreakdown.map((s, i) => (
               <div
                 key={i}
@@ -152,54 +161,58 @@ export function AnalyticsPage() {
           </div>
 
           {/* Detail items */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-2.5 pt-2">
             {stageBreakdown.map((s, i) => (
               <div
                 key={i}
-                className="flex items-center justify-between p-3 rounded bg-bg-elevated/40 border border-border-subtle text-xs"
+                className="flex items-center justify-between p-3 rounded-xl bg-zinc-950/60 border border-white/[0.04] text-xs hover:border-white/[0.08] transition-colors"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={`w-3 h-3 rounded-full ${s.color}`} />
-                  <span className="font-medium text-text-primary">{s.name}</span>
+                  <span className={`w-2.5 h-2.5 rounded-full ${s.color}`} />
+                  <span className="font-medium text-zinc-200">{s.name}</span>
                 </div>
                 <div className="flex items-center gap-4 font-mono">
-                  <span className="text-text-muted">{s.pct}%</span>
-                  <span className="font-bold text-text-primary">{s.ms} ms</span>
+                  <span className="text-zinc-400">{s.pct}%</span>
+                  <span className="font-bold text-teal-400">{s.ms} ms</span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+          </div>
+        </GlowBorderCard>
 
         {/* Right: State Distribution */}
-        <div className="lg:col-span-5 p-6 rounded-lg bg-bg-surface border border-border-default space-y-6">
-          <div>
-            <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-accent" />
-              Regional Jurisdiction Distribution
-            </h2>
-            <p className="text-xs text-text-muted mt-0.5">
-              Automated classification by Indian RTO vehicle state codes.
-            </p>
+        <SpotlightCard className="lg:col-span-5 p-7 sm:p-8 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-emerald-400" />
+                Regional Jurisdiction Distribution
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Automated classification by Indian RTO vehicle state codes.
+              </p>
+            </div>
+            <Badge variant="success">Pan-India</Badge>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {stateDistribution.map((st: any, i: number) => (
-              <div key={i} className="space-y-1">
+              <div key={i} className="space-y-1.5 p-2 rounded-xl hover:bg-white/[0.02] transition-colors">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-text-primary font-medium">{st.state}</span>
-                  <span className="font-mono text-text-muted">{st.count} plates ({st.pct}%)</span>
+                  <span className="text-zinc-200 font-semibold">{st.state}</span>
+                  <span className="font-mono text-teal-400 font-bold">{st.count} plates ({st.pct}%)</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-bg-elevated overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-zinc-800/80 overflow-hidden border border-white/[0.04]">
                   <div
-                    className="h-full bg-accent rounded-full transition-all"
-                    style={{ width: `${Math.min(100, st.pct * 2.5)}%` }}
+                    className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all"
+                    style={{ width: `${Math.min(100, Math.max(8, st.pct * 2.5))}%` }}
                   />
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </SpotlightCard>
       </div>
     </div>
   );

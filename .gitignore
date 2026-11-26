@@ -2,22 +2,72 @@ node_modules/
 .venv/
 venv/
 __pycache__/
+.pytest_cache/
 
 .env
-
-dataset/
-uploads/
-outputs/
-logs/
-
+.env.*
+!.env.example
 *.db
+*.db-wal
+*.db-shm
 
 dist/
 build/
 
+# Dataset & training data (too large for GitHub)
+dataset/
+carDataset/
+data/
+uploads/
+outputs/
+logs/
+
+# ML model weights (tracked via releases or Git LFS)
 *.pt
 *.pth
 *.onnx
+*.zip
 
+# Ultralytics cache
+Ultralytics/
+.ultralytics/
+
+# EasyOCR cached models
+ml/models/easyocr/
+
+# Vehicle classifier dataset (images)
+ml/vehicle_classifier/dataset/
+ml/vehicle_classifier/dataset_prepared/
+
+# Training run artifacts
+runs/
+
+# IDE
 .vscode/
 .idea/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+dist-ssr
+*.local
+
+# OS
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Root-level DB (legacy)
+platevision.db
+backend/platevision.db
+
+# Assets (video files)
+assets/*.mp4

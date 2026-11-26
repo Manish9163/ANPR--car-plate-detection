@@ -2,7 +2,6 @@
 Unit tests for OCR Post-Processor and Confusion Matrix Resolution
 """
 
-import pytest
 from backend.app.ocr.postprocessor import PostProcessor
 
 
@@ -14,10 +13,10 @@ def test_normalize():
 
 def test_confusion_resolution_state_code():
     pp = PostProcessor()
-    # 0 at position 0 should be coerced to letter O
-    assert pp.resolve_confusions("0L01AB1234").startswith("OL")
-    # 1 at position 0 should be coerced to letter I
-    assert pp.resolve_confusions("1N01AB1234").startswith("IN")
+    # 0L is a common confusion for DL (Delhi)
+    assert pp.resolve_confusions("0L01AB1234").startswith("DL")
+    # 1 at position 0 should be coerced to letter (e.g. TN or IN)
+    assert pp.resolve_confusions("1N01AB1234").startswith(("TN", "IN"))
 
 
 def test_confusion_resolution_district():

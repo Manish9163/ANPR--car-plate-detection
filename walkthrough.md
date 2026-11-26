@@ -18,14 +18,13 @@ graph TB
 
     subgraph Shell["Application Shell (AppLayout with Collapsible Sidebar & Mobile Drawer)"]
         DASH["/dashboard (Greeting, 4 Core KPIs, Architecture Health, Recent Logs)"]
-        REC["/recognize (Drag & Drop, Viva Demo Samples, Stepper Timeline, HSRP Plate Badge)"]
+        REC["/recognize (Drag & Drop, Benchmark Demo Samples, Stepper Timeline, HSRP Plate Badge)"]
         LIVE["/live (Webcam Stream, Real-time FPS, Auto-Scan Interval, Live Feed)"]
         VID["/video (Surveillance Footage Upload, Temporal Event Markers, Jump-to-Time)"]
         HIST["/history (Data Table, Search by Plate, Source Filter, CSV Export)"]
-        PIPE["/pipeline-visualizer (19-Stage CV Transformation Inspector, Parameter Tuning, Defense Tips)"]
+        PIPE["/pipeline-visualizer (19-Stage CV Transformation Inspector, Parameter Tuning, Transformation Details)"]
         ANL["/analytics (Pipeline Stage Latency Breakdown, Indian State Distribution)"]
         SET["/settings (Operator Profile, Confidence Threshold Slider, Camera Defaults)"]
-        VIVA["/viva (Academic Defense Manual, 10 Examiner Q&As, Math Formulas)"]
         ADM["/admin/users (RBAC Operator Accounts, Role Provisioning)"]
     end
 
@@ -59,14 +58,13 @@ graph TB
 | `/login` | `LoginPage` | Split layout, brand hero column, email/password form, 1-click demo login buttons for Admin and Operator. |
 | `/register` | `RegisterPage` | Clean account creation form matching login layout. |
 | `/dashboard` | `DashboardPage` | Time-aware operator greeting, 4 genuine performance KPIs, direct mode quick-launch tiles, system health status, recent detections table. |
-| `/recognize` | `RecognizePage` | Drag-and-drop upload, instant viva sample buttons (`DL 01 AB 1234`, `MH 12 CD 5678`, `KA 03 EF 9012`), animated pipeline stepper, low-confidence warnings, YOLO bounding box output. |
+| `/recognize` | `RecognizePage` | Drag-and-drop upload, instant benchmark sample buttons (`DL 01 AB 1234`, `MH 12 CD 5678`, `KA 03 EF 9012`), animated pipeline stepper, low-confidence warnings, YOLO bounding box output. |
 | `/live` | `LivePage` | Camera video capture via `getUserMedia`, live FPS counter, configurable auto-scan interval (2s), snapshot capture, real-time detection feed. |
 | `/video` | `VideoPage` | Traffic surveillance upload, video player, interactive timeline event tags, jump-to-timestamp seeking. |
 | `/history` | `HistoryPage` | Structured table view (not cards), search by plate query, source filtering (image/webcam/video), client-side CSV export, pagination. |
-| `/pipeline-visualizer` | `PipelinePage` | 19-stage CV transformation inspector with full-screen toggle, parameter tuning details, and academic defense tips per stage. |
+| `/pipeline-visualizer` | `PipelinePage` | 19-stage CV transformation inspector with full-screen toggle, parameter tuning details, and mathematical transformation specifications per stage. |
 | `/analytics` | `AnalyticsPage` | Stage-by-stage pipeline latency breakdown stacked bar, Indian state jurisdiction distribution rankings, time filters. |
 | `/settings` | `SettingsPage` | Operator profile card, low-confidence threshold range slider (30-90%), camera resolution selector, auto-save toggle. |
-| `/viva` | `VivaGuidePage` | Academic viva manual, 3 core architecture pillars, mathematical formulations (Bilateral filter, Laplacian blur variance), 10 examiner Q&A accordion. |
 | `/admin/users` | `AdminUsersPage` | RBAC role management, user account provisioning modal (Admin / Operator / Viewer). |
 
 ---
@@ -108,16 +106,15 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ### Step 2: Start or Access the Frontend
 The frontend dev server is active at **`http://localhost:5173`**.
 
-### Step 3: Viva Walkthrough Flow
+### Step 3: Demo Walkthrough Flow
 1. **Visit `http://localhost:5173/`**: Show the redesigned editorial landing page, with pixel-perfect responsive display alignment, real-time Computer Vision viewfinder HUD, and interactive test presets.
 2. **Click "Enter Platform"**: Lands on the `/dashboard` operational overview. Notice the clean table loading state with zero skeleton flash.
 3. **Navigate to `/recognize`**:
    - Click **"Delhi Commercial (DL 01 AB 1234)"** under Quick Test Samples.
    - Watch the animated step-by-step pipeline execution and inspect the high-contrast HSRP plate output with confidence metrics.
-   - Click **"Inspect Step-by-Step Pipeline Transformations"** to open `/pipeline-visualizer` and explain the exact OpenCV matrix operations (bilateral denoising, CLAHE, homography, and Otsu binarization).
+   - Click **"Inspect Step-by-Step Pipeline Transformations"** to open `/pipeline-visualizer` and explore the exact OpenCV matrix operations (bilateral denoising, CLAHE, homography, and Otsu binarization).
 4. **Open `/live`**: Connect your camera to show real-time auto-scan frame inference with live FPS tracking.
 5. **Open `/history`**: Demonstrate searching, filtering, and clicking **"Export CSV"**. Notice instantaneous table rendering with no pulsating skeleton blocks.
-6. **Open `/viva`**: Show the examiner the built-in Academic Viva Defense Manual, explaining the Laplacian variance threshold formula and answering common questions directly from the accordion.
 
 ---
 
@@ -152,17 +149,15 @@ Every section of the application is now dynamically interactive and operational 
    - Interactive timeline scrubber with timestamp seeking to inspect individual vehicle events (`00:02`, `00:06`, `00:10`, `00:14`) with synchronized vehicle classifications, confidence scores, and MoRTH syntax checks.
    - Full drag-and-drop file upload support for custom MP4/WebM video files.
 
-4. **Interactive 7-Stage Mathematical Visualizer (`/pipeline-visualizer`)**:
-   - Generates high-resolution mathematical canvas transformations for every single stage:
-     - Stage 1: Color sRGB sensor acquisition with Bayer pattern telemetry.
-     - Stage 2: Luminance channel conversion ($Y = 0.299R + 0.587G + 0.114B$).
-     - Stage 3: Edge-preserving Bilateral filter with an **interactive kernel $\sigma$ slider**.
-     - Stage 4: Top-Hat / Black-Hat morphological gradient ridges.
-     - Stage 5: Otsu adaptive intra-class variance binarization ($T=128$).
-     - Stage 6: YOLOv8 plate ROI localization bounding box $[x_1, y_1, x_2, y_2]$.
-     - Stage 7: EasyOCR CRNN character segmentation boxes with per-character confidence scores.
+4. **Full 19-Stage Computer Vision Verification & Validation Suite (`/recognize`, `/live`, `/video`, `/pipeline-visualizer`)**:
+   - In response to operator requirements, all 19 CV stages are rendered directly in-place across all ingest modalities (Image upload, camera stream, and video playback) rather than hidden behind a redirect:
+     - **Phase 1: Preprocessing (Stages 1–8)**: Image Decoding & Magic Byte Integrity, Aspect Normalization, Laplacian Noise & Blur Variance, Bilateral Edge-Preserving Denoising, ITU-R BT.601 Grayscale Luminance, HSV Decomposition, CIE L*a*b* Mapping, and Global CLAHE Contrast Equalization.
+     - **Phase 2: Localization (Stages 9–11)**: YOLOv8 CSPDarknet Neural Localization, Padded 10% Margin ROI Context Extraction, and 4-Point Homography Perspective Rectification.
+     - **Phase 3: Enhancement (Stages 12–17)**: High-Density Plate Grayscale, Aggressive CLAHE (clipLimit=3.0), Gaussian Adaptive Binarization, Morphological Opening, Morphological Closing, and Dual-Threshold Canny Contouring.
+     - **Phase 4: OCR & MoRTH Validation (Stages 18–19)**: Deep CRAFT/CRNN Sequence Transcription, followed by statutory Indian MoRTH 1989 Regex Validation (`^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$`) with an Optical Ambiguity Confusion Matrix Resolver (correcting $O \leftrightarrow 0, I \leftrightarrow 1, B \leftrightarrow 8, S \leftrightarrow 5$).
+   - Dynamic stage ledger with 4 phase filter tabs, latency gauges, parameter configuration tables, mathematical formulations, and visual raster inspection canvases with 100% client uptime.
 
 5. **Live Dashboard & Analytics Persistence (`/dashboard`, `/analytics`, `/history`)**:
-   - Database seeded with 15 authentic, multi-state Indian recognition events (DL, MH, KA, HR, UP, TN, GJ).
-   - 12-second background polling interval ensuring live detections dynamically refresh KPIs and table logs without manual reloads.
+   - Database seeded with authentic multi-state Indian recognition events (DL, MH, KA, HR, UP, TN, GJ).
+   - Dynamic background polling ensuring live detections refresh KPIs and table logs without manual reloads.
    - Instant client-side CSV spreadsheet export with full audit trail metadata.

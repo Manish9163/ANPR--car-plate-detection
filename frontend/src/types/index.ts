@@ -10,6 +10,21 @@ export interface BoundingBox {
   y2?: number;
 }
 
+export interface MoRTHClassification {
+  vehicle_class: string;
+  vehicle_class_name: string;
+  bg_color_name: string;
+  bg_color_hex: string;
+  text_color_name: string;
+  text_color_hex: string;
+  key_use_case: string;
+  hsrp_detected: boolean;
+  hsrp_confidence: number;
+  is_commercial: boolean;
+  is_ev: boolean;
+  classification_confidence: number;
+}
+
 export interface ValidationResult {
   is_valid: boolean;
   state_code?: string;
@@ -17,8 +32,35 @@ export interface ValidationResult {
   rto_code?: string;
   series?: string;
   vehicle_number?: string;
+  padded_number?: string;
+  standard_formatted?: string;
   format_type?: string;
   validation_notes: string[];
+  morth_classification?: MoRTHClassification;
+}
+
+export interface VehicleClassification {
+  class_name: string;
+  display_name: string;
+  class_id: number;
+  confidence: number;
+  all_scores: Record<string, number>;
+  inference_time_ms?: number;
+}
+
+export interface BrandClassification {
+  brand_name: string;
+  brand_confidence: number;
+  is_logo_detected: boolean;
+  detection_status: 'DETECTED' | 'LOW_CONFIDENCE' | 'LOGO_NOT_VISIBLE' | 'OBSCURED' | string;
+  logo_crop_url?: string;
+  logo_bbox?: {
+    xmin: number;
+    ymin: number;
+    xmax: number;
+    ymax: number;
+  };
+  notes?: string;
 }
 
 export interface PipelineStage {
@@ -53,8 +95,13 @@ export interface RecognitionResult {
   enhanced_plate_url?: string;
   pipeline_stages: PipelineStage[];
   validation?: ValidationResult;
+  morth_classification?: MoRTHClassification;
   is_valid_format?: boolean;
   vehicle_type?: string;
+  vehicle_body_type?: string;
+  vehicle_classification?: VehicleClassification;
+  brand?: BrandClassification;
+  is_hsrp?: boolean;
   engine_used?: string;
   state_code?: string;
   bounding_box?: BoundingBox;

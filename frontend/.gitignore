@@ -6,12 +6,15 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
+.env
+*.db
 node_modules
 dist
 dist-ssr
 *.local
-
+dataset
+carDataset
+uploads
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

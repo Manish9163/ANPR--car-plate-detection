@@ -19,16 +19,33 @@ interface ContextType {
   user: UserType | null;
 }
 
+const SETTINGS_STORAGE_KEY = 'platevision_settings';
+
+function loadSavedSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore invalid localStorage JSON
+  }
+  return null;
+}
+
 export function SettingsPage() {
   const { user } = useOutletContext<ContextType>();
+  const saved = loadSavedSettings();
 
-  const [confidenceThreshold, setConfidenceThreshold] = useState(60);
-  const [autoSaveDetections, setAutoSaveDetections] = useState(true);
-  const [cameraResolution, setCameraResolution] = useState('1280x720');
+  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(saved?.confidenceThreshold ?? 60);
+  const [autoSaveDetections, setAutoSaveDetections] = useState<boolean>(saved?.autoSaveDetections ?? true);
+  const [cameraResolution, setCameraResolution] = useState<string>(saved?.cameraResolution ?? '1280x720');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ confidenceThreshold, autoSaveDetections, cameraResolution })
+    );
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };

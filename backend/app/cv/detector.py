@@ -7,6 +7,7 @@ and contour-based fallback.
 
 import logging
 import os
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
@@ -20,9 +21,11 @@ from backend.app.cv.preprocessor import PipelineStage, _encode_image_base64
 
 logger = logging.getLogger("platevision.detector")
 
-# Global singleton for the YOLO model — loaded once
+# Global singleton for the YOLO model — loaded once (thread-safe)
 _yolo_model = None
 _yolo_load_attempted = False
+_yolo_load_lock = threading.Lock()
+_yolo_infer_lock = threading.Lock()
 
 
 def _load_yolo_model(model_path: str = None) -> Optional[Any]:
@@ -30,41 +33,45 @@ def _load_yolo_model(model_path: str = None) -> Optional[Any]:
     global _yolo_model, _yolo_load_attempted
     if _yolo_load_attempted:
         return _yolo_model
-    _yolo_load_attempted = True
 
-    try:
-        from ultralytics import YOLO
+    with _yolo_load_lock:
+        if _yolo_load_attempted:
+            return _yolo_model
 
-        candidates = []
-        if model_path:
-            candidates.append(model_path)
-        # Check standard locations
-        from backend.app.core.config import BASE_DIR
-        candidates.append(str(BASE_DIR / "ml" / "models" / "plate_detector.pt"))
-        candidates.append(str(BASE_DIR / "ml" / "models" / "license_plate_yolov8n.pt"))
-        candidates.append("ml/models/plate_detector.pt")
-        candidates.append("ml/models/license_plate_yolov8n.pt")
+        try:
+            from ultralytics import YOLO
 
-        chosen_path = None
-        for p in candidates:
-            if p and os.path.exists(p):
-                chosen_path = p
-                break
+            candidates = []
+            if model_path:
+                candidates.append(model_path)
+            # Check standard locations
+            from backend.app.core.config import BASE_DIR
+            candidates.append(str(BASE_DIR / "ml" / "models" / "plate_detector.pt"))
+            candidates.append(str(BASE_DIR / "ml" / "models" / "license_plate_yolov8n.pt"))
+            candidates.append("ml/models/plate_detector.pt")
+            candidates.append("ml/models/license_plate_yolov8n.pt")
 
-        if chosen_path:
-            logger.info(f"Loading custom license plate detector from {chosen_path}")
-            _yolo_model = YOLO(chosen_path)
-        else:
-            logger.warning("Custom plate model not found. Attempting YOLOv8n general detector...")
-            _yolo_model = YOLO("yolov8n.pt")
+            chosen_path = None
+            for p in candidates:
+                if p and os.path.exists(p):
+                    chosen_path = p
+                    break
 
-        logger.info("YOLO model loaded successfully.")
+            if chosen_path:
+                logger.info(f"Loading custom license plate detector from {chosen_path}")
+                _yolo_model = YOLO(chosen_path)
+            else:
+                logger.warning("Custom plate model not found. Attempting YOLOv8n general detector...")
+                _yolo_model = YOLO("yolov8n.pt")
+
+            logger.info("YOLO model loaded successfully.")
+        except Exception as e:
+            logger.warning(f"Failed to load YOLO model: {e}. Falling back to contour-based detection.")
+            _yolo_model = None
+        finally:
+            _yolo_load_attempted = True
+
         return _yolo_model
-
-    except Exception as e:
-        logger.warning(f"Failed to load YOLO model: {e}. Falling back to contour-based detection.")
-        _yolo_model = None
-        return None
 
 
 class PlateDetector:
@@ -103,11 +110,12 @@ class PlateDetector:
         stage_offset: int,
     ) -> Tuple[Optional[np.ndarray], Optional[Dict[str, Any]], Optional[PipelineStage]]:
         """YOLOv8-based detection."""
-        if torch is not None:
-            with torch.inference_mode():
+        with _yolo_infer_lock:
+            if torch is not None:
+                with torch.inference_mode():
+                    results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
+            else:
                 results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
-        else:
-            results = model(img, conf=self.confidence_threshold, iou=self.iou_threshold, verbose=False)
 
         best_box = None
         best_conf = 0.0

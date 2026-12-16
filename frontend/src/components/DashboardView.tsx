@@ -51,7 +51,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   useEffect(() => {
-    fetchAnalytics();
+    let active = true;
+    api.getAnalyticsOverview()
+      .then((data) => {
+        if (active) setOverview(data);
+      })
+      .catch((e) => {
+        console.error('Failed to fetch dashboard metrics:', e);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

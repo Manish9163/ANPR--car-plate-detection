@@ -79,16 +79,34 @@ class StorageManager:
         mime = "image/jpeg" if format_ext.lower() in [".jpg", ".jpeg"] else "image/png"
         return f"data:{mime};base64,{b64}"
 
+    def _resolve_upload_path(self, path_or_url: Optional[str]) -> Optional[str]:
+        """Resolve an absolute path or '/uploads/...' URL safely inside upload_dir."""
+        if not path_or_url:
+            return None
+        base_abs = os.path.abspath(self.upload_dir)
+        if path_or_url.startswith("/uploads/"):
+            rel = path_or_url[len("/uploads/"):].lstrip("/\\")
+            candidate = os.path.abspath(os.path.join(base_abs, rel))
+        else:
+            candidate = os.path.abspath(path_or_url)
+        if os.path.commonpath([base_abs, candidate]) != base_abs:
+            logger.warning(f"Refusing to access path outside upload_dir: {path_or_url}")
+            return None
+        return candidate
+
     def delete_recognition_files(self, original_path: Optional[str] = None,
                                  crop_path: Optional[str] = None,
-                                 enhanced_path: Optional[str] = None):
+                                 enhanced_path: Optional[str] = None,
+                                 extra_paths: Optional[list] = None):
         """Safely cleans up stored images when a recognition record is deleted."""
-        for path in [original_path, crop_path, enhanced_path]:
-            if path and os.path.isfile(path):
+        targets = [original_path, crop_path, enhanced_path, *(extra_paths or [])]
+        for raw_path in targets:
+            resolved = self._resolve_upload_path(raw_path)
+            if resolved and os.path.isfile(resolved):
                 try:
-                    os.remove(path)
+                    os.remove(resolved)
                 except Exception as e:
-                    logger.warning(f"Failed to delete file {path}: {e}")
+                    logger.warning(f"Failed to delete file {resolved}: {e}")
 
 
 storage_manager = StorageManager()

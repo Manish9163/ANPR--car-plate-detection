@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Upload,
   Camera,
@@ -53,18 +53,51 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Stop webcam when unmounted or switching modes
+  const stopWebcam = useCallback(() => {
+    if (autoScanTimer.current) {
+      clearInterval(autoScanTimer.current);
+      autoScanTimer.current = null;
+    }
+    setAutoScan(false);
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach((t) => t.stop());
+      videoRef.current.srcObject = null;
+    }
+    setWebcamActive(false);
+  }, []);
+
+  // Cleanup webcam resources on unmount without triggering setState
   useEffect(() => {
+    const videoEl = videoRef.current;
     return () => {
-      stopWebcam();
+      if (autoScanTimer.current) {
+        clearInterval(autoScanTimer.current);
+        autoScanTimer.current = null;
+      }
+      if (videoEl && videoEl.srcObject) {
+        const stream = videoEl.srcObject as MediaStream;
+        stream.getTracks().forEach((t) => t.stop());
+        videoEl.srcObject = null;
+      }
     };
   }, []);
 
-  useEffect(() => {
-    if (mode !== 'webcam') {
+  const switchMode = (nextMode: 'image' | 'webcam' | 'video') => {
+    if (nextMode !== 'webcam' && webcamActive) {
       stopWebcam();
     }
-  }, [mode]);
+    setMode(nextMode);
+    if (nextMode === 'webcam' && !webcamActive) {
+      startWebcam();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const startWebcam = async () => {
     try {
@@ -82,22 +115,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     }
   };
 
-  const stopWebcam = () => {
-    if (autoScanTimer.current) {
-      clearInterval(autoScanTimer.current);
-      autoScanTimer.current = null;
-    }
-    setAutoScan(false);
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((t) => t.stop());
-      videoRef.current.srcObject = null;
-    }
-    setWebcamActive(false);
-  };
-
   const captureWebcamFrame = async () => {
-    if (!videoRef.current || !webcamActive) return;
+    if (!videoRef.current || !videoRef.current.srcObject) return;
     const canvas = document.createElement('canvas');
     canvas.width = videoRef.current.videoWidth || 640;
     canvas.height = videoRef.current.videoHeight || 480;
@@ -143,7 +162,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       setLoading(true);
       setError(null);
       const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
 
       const result = await api.recognizeImage(file);
       onRecognitionComplete(result);
@@ -236,6 +258,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       if (blob) {
         const file = new File([blob], `${plateText.replace(/\s+/g, '')}_demo.jpg`, { type: 'image/jpeg' });
         await processFile(file);
+      } else {
+        setLoading(false);
+        setError('Could not generate demo sample image.');
       }
     } catch (err: any) {
       setError(err.message || 'Demo load failed');
@@ -270,7 +295,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <Button
             variant={mode === 'image' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setMode('image')}
+            onClick={() => switchMode('image')}
             icon={<Upload className="w-3.5 h-3.5" />}
             className="px-4 py-2 font-medium"
           >
@@ -279,10 +304,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <Button
             variant={mode === 'webcam' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => {
-              setMode('webcam');
-              if (!webcamActive) startWebcam();
-            }}
+            onClick={() => switchMode('webcam')}
             icon={<Camera className="w-3.5 h-3.5" />}
             className="px-4 py-2 font-medium"
           >
@@ -291,7 +313,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <Button
             variant={mode === 'video' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setMode('video')}
+            onClick={() => switchMode('video')}
             icon={<Video className="w-3.5 h-3.5" />}
             className="px-4 py-2 font-medium"
           >
@@ -446,7 +468,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 </p>
                 <input
                   type="file"
-                  accept="video/mp4,video/avi,video/mov"
+                  accept="video/mp4,video/avi,video/mov,video/webm"
                   className="hidden"
                   id="videoInput"
                   onChange={async (e) => {
@@ -458,6 +480,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       const res = await api.recognizeVideo(f, 15);
                       if (res.recognitions && res.recognitions.length > 0) {
                         onRecognitionComplete(res.recognitions[0]);
+                      } else {
+                        setError('Video analyzed, but no valid license plates were detected.');
                       }
                     } catch (err: any) {
                       setError(err.message || 'Video processing failed');
@@ -469,10 +493,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <RadialGlowButton
                   variant="accent"
                   size="sm"
+                  disabled={loading}
                   onClick={() => document.getElementById('videoInput')?.click()}
                   icon={<Video className="w-3.5 h-3.5 text-teal-300" />}
                 >
-                  Select Video File (.mp4, .avi)
+                  {loading ? 'Analyzing Video...' : 'Select Video File (.mp4, .avi)'}
                 </RadialGlowButton>
               </div>
             )}
@@ -578,8 +603,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             currentResult.processing_status === 'SUCCESS'
                               ? 'success'
                               : currentResult.processing_status === 'LOW_CONFIDENCE'
-                              ? 'warning'
-                              : 'error'
+                                ? 'warning'
+                                : 'error'
                           }
                           dot
                         >
@@ -623,8 +648,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         (currentResult.plate_text_normalized && currentResult.plate_text_normalized !== 'None'
                           ? currentResult.plate_text_normalized
                           : (currentResult.plate_number && currentResult.plate_number !== 'None')
-                          ? currentResult.plate_number
-                          : 'NO PLATE DETECTED')}
+                            ? currentResult.plate_number
+                            : 'NO PLATE DETECTED')}
                     </div>
                     {currentResult.plate_text_raw && currentResult.plate_text_raw !== 'None' && currentResult.plate_text_raw !== currentResult.plate_text_normalized && (
                       <p className="text-[11px] text-zinc-400 font-mono pt-1">
@@ -835,11 +860,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                                     return (
                                       <div
                                         key={label}
-                                        className={`p-2 rounded-lg text-center transition-all ${
-                                          isTop
+                                        className={`p-2 rounded-lg text-center transition-all ${isTop
                                             ? 'bg-cyan-950/50 border border-cyan-500/40 text-cyan-200 shadow-sm'
                                             : 'bg-white/[0.02] border border-white/[0.05] text-zinc-400'
-                                        }`}
+                                          }`}
                                       >
                                         <div className="text-[10px] font-medium truncate capitalize">{label}</div>
                                         <div className={`text-xs font-mono font-bold ${isTop ? 'text-cyan-400' : 'text-zinc-300'}`}>
@@ -917,9 +941,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         </span>
                         <span className="text-[11px] font-mono text-zinc-400 font-normal">
                           {currentResult.validation.format_type === 'BHARAT' ? 'Bharat (BH) Series' :
-                           currentResult.validation.format_type === 'MILITARY' ? 'Armed Forces (MoD)' :
-                           currentResult.validation.format_type === 'DIPLOMATIC' ? 'Diplomatic Corps' :
-                           'Standard MoRTH 1989'}
+                            currentResult.validation.format_type === 'MILITARY' ? 'Armed Forces (MoD)' :
+                              currentResult.validation.format_type === 'DIPLOMATIC' ? 'Diplomatic Corps' :
+                                'Standard MoRTH 1989'}
                         </span>
                       </div>
 

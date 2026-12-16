@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Clock,
   Search,
@@ -38,7 +38,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
       setLoading(true);
       const res = await api.getRecognitions(page, 15, statusFilter, searchTerm);
@@ -52,11 +52,29 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, statusFilter, searchTerm]);
 
   useEffect(() => {
-    fetchHistory();
-  }, [page, statusFilter]);
+    let active = true;
+    api.getRecognitions(page, 15, statusFilter, searchTerm)
+      .then((res) => {
+        if (!active) return;
+        setItems(res.data);
+        if (res.meta) {
+          setTotalPages(res.meta.total_pages || 1);
+          setTotalCount(res.meta.total || 0);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch history:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, statusFilter, searchTerm]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +160,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         </form>
 
         <div className="flex items-center gap-1.5 p-1 bg-zinc-950/80 rounded-xl border border-white/[0.06] overflow-x-auto">
-          {['ALL', 'SUCCESS', 'LOW_CONFIDENCE', 'FAILED'].map((st) => (
+          {['ALL', 'SUCCESS', 'LOW_CONFIDENCE', 'INVALID_FORMAT', 'OCR_FAILED', 'NO_PLATE'].map((st) => (
             <button
               key={st}
               onClick={() => {

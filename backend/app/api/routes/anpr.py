@@ -133,8 +133,8 @@ async def recognize_video(
     and returns list of recognized plates.
     """
     ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in [".mp4", ".avi", ".mov", ".mkv"]:
-        raise ValidationException(f"Unsupported video format '{ext}'. Allowed: .mp4, .avi, .mov, .mkv")
+    if ext not in [".mp4", ".avi", ".mov", ".mkv", ".webm"]:
+        raise ValidationException(f"Unsupported video format '{ext}'. Allowed: .mp4, .avi, .mov, .mkv, .webm")
 
     client_ip = request.client.host if request.client else None
     user_id = current_user.id if current_user else None

@@ -18,12 +18,12 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(request: RegisterRequest, req: Request, db: Session = Depends(get_db)):
-    """Register a new user account."""
+    """Register a new user account and return access + refresh tokens."""
     ip_address = req.client.host if req.client else None
-    user = AuthService.register(db=db, request=request, ip_address=ip_address)
+    token_response = AuthService.register(db=db, request=request, ip_address=ip_address)
     return {
         "success": True,
-        "data": UserResponse.model_validate(user),
+        "data": token_response,
         "error": None
     }
 

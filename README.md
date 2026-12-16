@@ -479,3 +479,4 @@ Built with ❤️ by **Manish Das**
 [GitHub](https://github.com/Manish9163) · [Repository](https://github.com/Manish9163/ANPR--car-plate-detection)
 
 </div>
+

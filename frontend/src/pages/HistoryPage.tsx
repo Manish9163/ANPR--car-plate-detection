@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -27,28 +27,50 @@ export function HistoryPage() {
   const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
 
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.getHistory(page, pageSize, searchQuery || undefined);
+      const res = await api.getHistory(
+        page,
+        pageSize,
+        searchQuery || undefined,
+        sourceFilter !== 'all' ? sourceFilter : undefined
+      );
       if (res && res.items) {
-        let items = res.items;
-        if (sourceFilter !== 'all') {
-          items = items.filter((item: RecognitionResult) => item.source_type === sourceFilter);
-        }
-        setLogs(items);
-        setTotal(res.total || items.length);
+        setLogs(res.items);
+        setTotal(res.total ?? res.items.length);
       }
     } catch (err) {
       console.error('Failed to load history:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, pageSize, searchQuery, sourceFilter]);
 
   useEffect(() => {
-    fetchHistory();
-  }, [page, sourceFilter]);
+    let active = true;
+    api.getHistory(
+      page,
+      pageSize,
+      searchQuery || undefined,
+      sourceFilter !== 'all' ? sourceFilter : undefined
+    )
+      .then((res) => {
+        if (active && res && res.items) {
+          setLogs(res.items);
+          setTotal(res.total ?? res.items.length);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load history:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, pageSize, sourceFilter, searchQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,9 +219,9 @@ export function HistoryPage() {
             className="bg-bg-surface border border-border-default text-text-secondary text-xs rounded-lg px-3 py-2 outline-none focus:border-accent"
           >
             <option value="all">All Sources</option>
-            <option value="image">Single Image</option>
-            <option value="webcam">Live Webcam</option>
-            <option value="video">Video Feed</option>
+            <option value="IMAGE">Single Image</option>
+            <option value="WEBCAM">Live Webcam</option>
+            <option value="VIDEO">Video Feed</option>
           </select>
         </div>
       </div>

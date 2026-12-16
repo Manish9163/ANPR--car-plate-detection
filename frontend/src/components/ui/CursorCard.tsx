@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect, type ReactNode } from 'react';
+import React, { useState, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+
+const emptySubscribe = () => () => {};
 
 export interface CursorCardProps {
   children: ReactNode;
@@ -16,12 +18,8 @@ export const CursorCard: React.FC<CursorCardProps> = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number }>({ x: -9999, y: -9999 });
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const cardWidth = 320;

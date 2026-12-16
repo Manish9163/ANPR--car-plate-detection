@@ -19,13 +19,12 @@ export function StatsCounter({
   className = '',
 }: StatsCounterProps) {
   const [displayValue, setDisplayValue] = useState<number>(0);
+  const displayValueRef = useRef<number>(0);
   const startTimestampRef = useRef<number | null>(null);
-  const initialValueRef = useRef<number>(0);
 
   useEffect(() => {
     let animationFrameId: number;
-    const startVal = displayValue;
-    initialValueRef.current = startVal;
+    const startVal = displayValueRef.current;
     startTimestampRef.current = null;
 
     const easeOutExpo = (t: number): number => {
@@ -38,11 +37,13 @@ export function StatsCounter({
       const easedProgress = easeOutExpo(progress);
       const current = startVal + (value - startVal) * easedProgress;
 
+      displayValueRef.current = current;
       setDisplayValue(current);
 
       if (progress < 1) {
         animationFrameId = requestAnimationFrame(step);
       } else {
+        displayValueRef.current = value;
         setDisplayValue(value);
       }
     };

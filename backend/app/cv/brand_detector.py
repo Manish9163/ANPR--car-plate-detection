@@ -243,10 +243,11 @@ class VisualBrandDetector:
         # Also run quick text check on the emblem ROI itself
         if not detected_brand_from_text:
             try:
-                from backend.app.ocr.engine import _load_ocr_reader
+                from backend.app.ocr.engine import _load_ocr_reader, _ocr_infer_lock
                 reader = _load_ocr_reader()
                 if reader is not None:
-                    ocr_res = reader.readtext(crop, detail=0)
+                    with _ocr_infer_lock:
+                        ocr_res = reader.readtext(crop, detail=0)
                     for text_line in ocr_res:
                         clean = re.sub(r"[^A-Z]", " ", text_line.upper())
                         for kw, brand in BRAND_KEYWORDS.items():

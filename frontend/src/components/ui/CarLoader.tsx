@@ -18,34 +18,32 @@ const PIPELINE_STEPS = [
 
 export function CarLoader({ loading, onExitComplete, className = '' }: CarLoaderProps) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [exiting, setExiting] = useState(false);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onExitCompleteRef = useRef(onExitComplete);
 
   useEffect(() => {
-    if (!loading || exiting) return;
+    onExitCompleteRef.current = onExitComplete;
+  }, [onExitComplete]);
+
+  const exiting = !loading;
+
+  useEffect(() => {
+    if (!loading) return;
     const iv = setInterval(() => {
       setStepIdx((p) => (p + 1) % PIPELINE_STEPS.length);
     }, 700);
     return () => clearInterval(iv);
-  }, [loading, exiting]);
+  }, [loading]);
 
   useEffect(() => {
-    if (!loading && !exiting) {
-      setExiting(true);
+    if (!loading) {
       exitTimerRef.current = setTimeout(() => {
-        onExitComplete?.();
+        onExitCompleteRef.current?.();
       }, 900);
     }
     return () => {
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     };
-  }, [loading]);
-
-  useEffect(() => {
-    if (loading) {
-      setExiting(false);
-      setStepIdx(0);
-    }
   }, [loading]);
 
   const progressPercent = Math.round(((stepIdx + 1) / PIPELINE_STEPS.length) * 100);

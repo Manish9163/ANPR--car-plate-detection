@@ -14,22 +14,23 @@ export function DashboardPage() {
   const [recentLogs, setRecentLogs] = useState<RecognitionResult[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadRecentLogs = async () => {
-    try {
-      setLoading(true);
-      const res = await api.getHistory(1, 6);
-      if (res && res.items) {
-        setRecentLogs(res.items);
-      }
-    } catch (e) {
-      console.error('Failed to load recent activity:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadRecentLogs();
+    let active = true;
+    api.getHistory(1, 6)
+      .then((res) => {
+        if (active && res && res.items) {
+          setRecentLogs(res.items);
+        }
+      })
+      .catch((e) => {
+        console.error('Failed to load recent activity:', e);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const columns = [

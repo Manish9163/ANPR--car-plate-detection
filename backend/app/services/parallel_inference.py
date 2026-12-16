@@ -104,6 +104,7 @@ class ParallelModelManager:
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         self._vehicle_model = None
         self._plate_model = None
+        self._vehicle_infer_lock = threading.Lock()
         self._pool: Optional[ThreadPoolExecutor] = None
         self._init_pool()
 
@@ -148,23 +149,27 @@ class ParallelModelManager:
                 return None
 
     def warmup(self):
-        """Warm up both models to eliminate first-request latency spikes."""
+        """Warm up plate, vehicle, and OCR models to eliminate first-request latency spikes."""
         logger.info("[DualModelEngine] Starting zero-latency model warm-up...")
         try:
-            from backend.app.cv.detector import _load_yolo_model
+            from backend.app.cv.detector import _load_yolo_model, _yolo_infer_lock
+            from backend.app.ocr.engine import _load_ocr_reader
             plate_model = _load_yolo_model(settings.YOLO_MODEL_PATH)
             vehicle_model = self.get_vehicle_model()
+            _load_ocr_reader()
 
             dummy_plate = np.zeros((320, 320, 3), dtype=np.uint8)
             dummy_cls = np.zeros((224, 224, 3), dtype=np.uint8)
 
             with torch.inference_mode():
                 if plate_model is not None:
-                    plate_model(dummy_plate, imgsz=320, conf=0.5, verbose=False)
+                    with _yolo_infer_lock:
+                        plate_model(dummy_plate, imgsz=320, conf=0.5, verbose=False)
                 if vehicle_model is not None:
-                    vehicle_model(dummy_cls, imgsz=224, verbose=False)
+                    with self._vehicle_infer_lock:
+                        vehicle_model(dummy_cls, imgsz=224, verbose=False)
 
-            logger.info("[DualModelEngine] Both AI models successfully warmed up and ready in RAM.")
+            logger.info("[DualModelEngine] All AI models successfully warmed up and ready in RAM.")
         except Exception as e:
             logger.warning(f"[DualModelEngine] Model warm-up encountered non-critical error: {e}")
 
@@ -201,7 +206,7 @@ class ParallelModelManager:
         resized_224 = cv2.resize(img_bgr, (224, 224), interpolation=cv2.INTER_AREA)
 
         # 3. Predict under inference_mode (no gradients, minimal RAM)
-        with torch.inference_mode():
+        with self._vehicle_infer_lock, torch.inference_mode():
             results = model.predict(
                 source=resized_224,
                 imgsz=224,

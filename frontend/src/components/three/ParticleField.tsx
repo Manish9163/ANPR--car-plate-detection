@@ -10,6 +10,14 @@ interface ParticleFieldProps {
   speed?: number;
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function ParticleField({
   count = 800,
   color = '#0d9488',
@@ -21,20 +29,21 @@ export function ParticleField({
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const particles = useMemo(() => {
+    const rand = seededRandom(count * 31 + Math.round(spread * 17));
     const temp: { position: THREE.Vector3; velocity: THREE.Vector3; phase: number }[] = [];
     for (let i = 0; i < count; i++) {
       temp.push({
         position: new THREE.Vector3(
-          (Math.random() - 0.5) * spread,
-          (Math.random() - 0.5) * spread,
-          (Math.random() - 0.5) * spread * 0.5
+          (rand() - 0.5) * spread,
+          (rand() - 0.5) * spread,
+          (rand() - 0.5) * spread * 0.5
         ),
         velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 0.002,
-          (Math.random() - 0.5) * 0.002,
-          (Math.random() - 0.5) * 0.001
+          (rand() - 0.5) * 0.002,
+          (rand() - 0.5) * 0.002,
+          (rand() - 0.5) * 0.001
         ),
-        phase: Math.random() * Math.PI * 2,
+        phase: rand() * Math.PI * 2,
       });
     }
     return temp;

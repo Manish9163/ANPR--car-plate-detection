@@ -13,28 +13,28 @@ import type { RecognitionResult } from '@/types';
 
 export function PipelinePage() {
   const navigate = useNavigate();
-  const [recognition, setRecognition] = useState<RecognitionResult | null>(null);
-
-  useEffect(() => {
-    // 1. Check session storage for recently inspected recognition
+  const [recognition, setRecognition] = useState<RecognitionResult | null>(() => {
     const cached = sessionStorage.getItem('current_recognition');
     if (cached) {
       try {
-        const parsed = JSON.parse(cached);
-        setRecognition(parsed);
-        return;
+        return JSON.parse(cached) as RecognitionResult;
       } catch {
-        // proceed
+        return null;
       }
     }
+    return null;
+  });
 
-    // 2. Fetch latest recognition from history
+  useEffect(() => {
+    if (recognition) return;
+
+    // Fetch latest recognition from history when no cached item exists
     api.getHistory(1, 1).then((res) => {
       if (res && res.items && res.items.length > 0) {
         setRecognition(res.items[0]);
       }
     }).catch(() => {});
-  }, []);
+  }, [recognition]);
 
   return (
     <div className="p-6 sm:p-8 lg:p-12 max-w-7xl mx-auto space-y-10 lg:space-y-12 animate-fade-in">

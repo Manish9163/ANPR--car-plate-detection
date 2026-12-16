@@ -51,6 +51,7 @@ export function VideoPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<any>(null);
+  const currentTimeRef = useRef<number>(0);
 
   // Handle uploaded real video file
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,30 +66,40 @@ export function VideoPage() {
     setError(null);
     setIsSampleMode(false);
     const url = URL.createObjectURL(uploaded);
-    setVideoUrl(url);
+    setVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return url;
+    });
 
     try {
       setProcessing(true);
       const res = await api.processVideo(uploaded);
+      const rawItems = Array.isArray(res?.recognitions)
+        ? res.recognitions
+        : Array.isArray(res?.frames)
+        ? res.frames
+        : [];
 
-      if (res && res.frames && res.frames.length > 0) {
-        const mapped: VideoMarker[] = res.frames.map((f: any) => ({
-          timeSec: f.timestamp || 0,
-          timeFormatted: new Date((f.timestamp || 0) * 1000).toISOString().substr(14, 5),
-          plate: f.plate_number || 'UNKNOWN',
-          confidence: f.confidence ?? 0,
-          vehicleType: f.vehicle_type || 'Sedan',
-          state: f.state_code || 'DL',
-        }));
-        setMarkers(mapped);
-        setSelectedMarker(mapped[0] || null);
-      } else {
-        setMarkers(SAMPLE_MARKERS);
-        setSelectedMarker(SAMPLE_MARKERS[0]);
+      const mapped: VideoMarker[] = rawItems.map((f: any) => {
+        const ts = typeof f.timestamp_seconds === 'number' ? f.timestamp_seconds : (f.timestamp || 0);
+        return {
+          timeSec: ts,
+          timeFormatted: new Date(ts * 1000).toISOString().substr(14, 5),
+          plate: f.plate_text_normalized || f.plate_number || f.plate_text_raw || 'UNKNOWN',
+          confidence: f.overall_confidence ?? f.confidence ?? 0,
+          vehicleType: f.vehicle_type || f.vehicle_body_type || 'Sedan',
+          state: f.validation?.state_name || f.state_code || 'Unknown',
+        };
+      });
+      setMarkers(mapped);
+      setSelectedMarker(mapped[0] || null);
+      if (mapped.length === 0) {
+        setError('Video analyzed, but no valid license plates were detected in sampled frames.');
       }
-    } catch {
-      setMarkers(SAMPLE_MARKERS);
-      setSelectedMarker(SAMPLE_MARKERS[0]);
+    } catch (err: any) {
+      setError(err?.message || 'Video processing failed.');
+      setMarkers([]);
+      setSelectedMarker(null);
     } finally {
       setProcessing(false);
     }
@@ -99,6 +110,7 @@ export function VideoPage() {
     setError(null);
     setVideoUrl(null);
     setIsSampleMode(true);
+    currentTimeRef.current = 2.5;
     setCurrentTime(2.5);
     setDuration(18);
     setMarkers(SAMPLE_MARKERS);
@@ -122,13 +134,12 @@ export function VideoPage() {
       lastTimestamp = now;
 
       if (isPlaying) {
-        setCurrentTime((prev) => {
-          const next = prev + delta;
-          if (next >= duration) return 0;
-          return next;
-        });
+        const next = currentTimeRef.current + delta;
+        currentTimeRef.current = next >= duration ? 0 : next;
+        setCurrentTime(currentTimeRef.current);
       }
 
+      const activeTime = currentTimeRef.current;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // 1. Perspective Road
@@ -153,13 +164,13 @@ export function VideoPage() {
       ctx.fillRect(0, 0, canvas.width, 38);
       ctx.fillStyle = '#06b6d4';
       ctx.font = 'bold 12px monospace';
-      ctx.fillText(`TRAFFIC CAM #04 · SURVEILLANCE PLAYBACK [TIME: ${new Date(currentTime * 1000).toISOString().substr(14, 5)}]`, 16, 24);
+      ctx.fillText(`TRAFFIC CAM #04 · SURVEILLANCE PLAYBACK [TIME: ${new Date(activeTime * 1000).toISOString().substr(14, 5)}]`, 16, 24);
 
       // Find active marker if any matches current time ± 1.5s
-      const activeMarker = markers.find((m) => Math.abs(m.timeSec - currentTime) < 1.6) || markers[0];
+      const activeMarker = markers.find((m) => Math.abs(m.timeSec - activeTime) < 1.6) || markers[0];
 
       // Draw vehicle corresponding to active marker
-      const progress = Math.min(1, Math.max(0, (currentTime % 4.5) / 4.5));
+      const progress = Math.min(1, Math.max(0, (activeTime % 4.5) / 4.5));
       const carScale = 0.55 + progress * 0.55;
       const carW = 340 * carScale;
       const carH = 170 * carScale;
@@ -235,6 +246,7 @@ export function VideoPage() {
   const jumpToTime = (marker: VideoMarker) => {
     setSelectedMarker(marker);
     if (isSampleMode) {
+      currentTimeRef.current = marker.timeSec;
       setCurrentTime(marker.timeSec);
       setIsPlaying(true);
     } else if (videoRef.current) {
@@ -243,12 +255,22 @@ export function VideoPage() {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+    };
+  }, [videoUrl]);
+
   const clearVideo = () => {
-    setVideoUrl(null);
+    setVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     setIsSampleMode(false);
     setIsPlaying(false);
     setMarkers([]);
     setSelectedMarker(null);
+    setError(null);
   };
 
   return (
@@ -330,7 +352,9 @@ export function VideoPage() {
                     step={0.1}
                     value={currentTime}
                     onChange={(e) => {
-                      setCurrentTime(parseFloat(e.target.value));
+                      const t = parseFloat(e.target.value);
+                      currentTimeRef.current = t;
+                      setCurrentTime(t);
                       setIsPlaying(false);
                     }}
                     className="flex-1 accent-accent cursor-pointer"

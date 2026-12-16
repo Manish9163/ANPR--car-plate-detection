@@ -4,6 +4,7 @@ PlateVision — OCR Engine
 
 import logging
 import re
+import threading
 from contextlib import nullcontext
 from typing import Any, Dict, List, Optional, Tuple
 import cv2
@@ -18,9 +19,11 @@ from backend.app.cv.preprocessor import PipelineStage, _encode_image_base64
 
 logger = logging.getLogger("platevision.ocr")
 
-# Global singleton — loaded once
+# Global singleton — loaded once (thread-safe)
 _ocr_reader = None
 _ocr_load_attempted = False
+_ocr_load_lock = threading.Lock()
+_ocr_infer_lock = threading.Lock()
 
 
 def _load_ocr_reader():
@@ -28,33 +31,38 @@ def _load_ocr_reader():
     global _ocr_reader, _ocr_load_attempted
     if _ocr_load_attempted:
         return _ocr_reader
-    _ocr_load_attempted = True
 
-    try:
-        import os
-        import easyocr
-        from backend.app.core.config import BASE_DIR
-        local_model_dir = str(BASE_DIR / "ml" / "models" / "easyocr")
-        
-        if os.path.exists(local_model_dir) and os.path.exists(os.path.join(local_model_dir, "craft_mlt_25k.pth")):
-            logger.info(f"Initializing EasyOCR engine from workspace directory: {local_model_dir}")
-            _ocr_reader = easyocr.Reader(
-                ["en"],
-                gpu=False,
-                verbose=False,
-                model_storage_directory=local_model_dir,
-                download_enabled=False,
-            )
-        else:
-            logger.info("Initializing EasyOCR engine (en)...")
-            _ocr_reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+    with _ocr_load_lock:
+        if _ocr_load_attempted:
+            return _ocr_reader
 
-        logger.info("EasyOCR engine initialized successfully.")
+        try:
+            import os
+            import easyocr
+            from backend.app.core.config import BASE_DIR
+            local_model_dir = str(BASE_DIR / "ml" / "models" / "easyocr")
+
+            if os.path.exists(local_model_dir) and os.path.exists(os.path.join(local_model_dir, "craft_mlt_25k.pth")):
+                logger.info(f"Initializing EasyOCR engine from workspace directory: {local_model_dir}")
+                _ocr_reader = easyocr.Reader(
+                    ["en"],
+                    gpu=False,
+                    verbose=False,
+                    model_storage_directory=local_model_dir,
+                    download_enabled=False,
+                )
+            else:
+                logger.info("Initializing EasyOCR engine (en)...")
+                _ocr_reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+
+            logger.info("EasyOCR engine initialized successfully.")
+        except Exception as e:
+            logger.warning(f"EasyOCR not available ({e}). Using Classical CV OCR engine.")
+            _ocr_reader = None
+        finally:
+            _ocr_load_attempted = True
+
         return _ocr_reader
-    except Exception as e:
-        logger.warning(f"EasyOCR not available ({e}). Using Classical CV OCR engine.")
-        _ocr_reader = None
-        return None
 
 
 def sort_text_regions_multiline(detections: List[Any]) -> List[Any]:
@@ -190,7 +198,7 @@ class OCREngine:
         results = []
 
         ctx = torch.inference_mode() if torch is not None else nullcontext()
-        with ctx:
+        with _ocr_infer_lock, ctx:
             if aspect_ratio < 2.5:
                 # 2-line plate: Run dual-pass horizontally on top & bottom halves to preserve line hierarchy
                 h_sc, w_sc = scaled_crop.shape[:2]

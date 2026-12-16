@@ -1,7 +1,7 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from backend.app.core.security import hash_password
+from backend.app.core.security import hash_password, UserRole
 from backend.app.core.exceptions import NotFoundError, InvalidInputError
 from backend.app.models.user import User
 from backend.app.models.audit_log import AuditLog
@@ -36,7 +36,11 @@ class UserService:
             user.username = update_data.username
 
         if update_data.role is not None:
-            user.role = update_data.role.upper()
+            normalized_role = update_data.role.upper()
+            valid_roles = {r.value for r in UserRole}
+            if normalized_role not in valid_roles:
+                raise InvalidInputError(f"Invalid role '{update_data.role}'. Allowed: {', '.join(sorted(valid_roles))}")
+            user.role = normalized_role
 
         if update_data.is_active is not None:
             user.is_active = update_data.is_active

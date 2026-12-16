@@ -21,6 +21,9 @@ from backend.app.schemas.recognition import (
     PipelineStageInfo,
     ValidationResult,
     BoundingBox,
+    MoRTHClassification,
+    VehicleClassificationResult,
+    BrandClassification,
 )
 from backend.app.storage.file_storage import storage_manager
 from backend.app.core.exceptions import NotFoundException
@@ -37,6 +40,7 @@ class RecognitionService:
         page: int = 1,
         per_page: int = 20,
         status: Optional[str] = None,
+        source_type: Optional[str] = None,
         search: Optional[str] = None,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
@@ -49,6 +53,9 @@ class RecognitionService:
 
         if status and status.upper() != "ALL":
             query = query.filter(Recognition.processing_status == status.upper())
+
+        if source_type and source_type.upper() != "ALL":
+            query = query.filter(Recognition.source_type == source_type.upper())
 
         if search:
             search_clean = f"%{search.strip().upper()}%"
@@ -128,6 +135,12 @@ class RecognitionService:
 
         val_obj = None
         bbox_obj = None
+        morth_obj = None
+        vehicle_cls_obj = None
+        brand_obj = None
+        vehicle_type = None
+        vehicle_body_type = None
+        is_hsrp = False
         if rec.extra_metadata:
             val_data = rec.extra_metadata.get("validation")
             if val_data and isinstance(val_data, dict):
@@ -136,6 +149,30 @@ class RecognitionService:
             bbox_data = rec.extra_metadata.get("bounding_box")
             if bbox_data and isinstance(bbox_data, dict):
                 bbox_obj = BoundingBox(**bbox_data)
+
+            morth_data = rec.extra_metadata.get("morth")
+            if morth_data and isinstance(morth_data, dict):
+                morth_obj = MoRTHClassification(**morth_data)
+                is_hsrp = bool(morth_obj.hsrp_detected)
+
+            vcls_data = rec.extra_metadata.get("vehicle_classification")
+            if vcls_data and isinstance(vcls_data, dict):
+                vehicle_cls_obj = VehicleClassificationResult(**vcls_data)
+                vehicle_body_type = vehicle_cls_obj.display_name
+
+            brand_data = rec.extra_metadata.get("brand")
+            if brand_data and isinstance(brand_data, dict):
+                brand_obj = BrandClassification(**brand_data)
+
+            brand_prefix = f"{brand_obj.brand_name} • " if brand_obj and brand_obj.is_logo_detected else ""
+            if vehicle_cls_obj and morth_obj:
+                vehicle_type = f"{brand_prefix}{vehicle_cls_obj.class_name.capitalize()} • {morth_obj.vehicle_class_name}"
+            elif vehicle_cls_obj:
+                vehicle_type = f"{brand_prefix}{vehicle_cls_obj.display_name}"
+            elif morth_obj:
+                vehicle_type = f"{brand_prefix}{morth_obj.vehicle_class_name}"
+            elif isinstance(rec.extra_metadata.get("vehicle_type"), str):
+                vehicle_type = rec.extra_metadata.get("vehicle_type")
 
         return RecognitionResponse(
             id=rec.id,
@@ -154,6 +191,12 @@ class RecognitionService:
             enhanced_plate_url=rec.enhanced_plate_path,
             pipeline_stages=stages_data,
             validation=val_obj,
+            morth_classification=morth_obj,
+            vehicle_type=vehicle_type,
+            vehicle_body_type=vehicle_body_type,
+            vehicle_classification=vehicle_cls_obj,
+            brand=brand_obj,
+            is_hsrp=is_hsrp,
             bounding_box=bbox_obj,
             extra_metadata=rec.extra_metadata or {},
             created_at=rec.created_at,
@@ -172,10 +215,17 @@ class RecognitionService:
             raise NotFoundException(f"Recognition with ID {recognition_id} not found")
 
         # Delete image files on disk
+        extra_paths = []
+        if rec.extra_metadata and isinstance(rec.extra_metadata, dict):
+            brand_meta = rec.extra_metadata.get("brand")
+            if isinstance(brand_meta, dict) and brand_meta.get("logo_crop_url"):
+                extra_paths.append(brand_meta["logo_crop_url"])
+
         storage_manager.delete_recognition_files(
             original_path=rec.original_image_path,
             crop_path=rec.plate_crop_path,
             enhanced_path=rec.enhanced_plate_path,
+            extra_paths=extra_paths,
         )
 
         db.delete(rec)

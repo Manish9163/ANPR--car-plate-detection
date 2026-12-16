@@ -50,7 +50,7 @@ class InvalidInputError(AppException):
         super().__init__(
             message=message,
             code="INVALID_INPUT",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
             details=details
         )
 
@@ -120,7 +120,7 @@ def register_exception_handlers(app: FastAPI):
 
         sanitized_errors = _sanitize(exc.errors())
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
             content={
                 "success": False,
                 "data": None,

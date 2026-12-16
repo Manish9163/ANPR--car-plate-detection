@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Webcam,
   Square,
@@ -43,14 +43,33 @@ export function LivePage() {
   const timerRef = useRef<any>(null);
   const simAnimRef = useRef<any>(null);
   const frameCountRef = useRef(0);
-  const lastTimeRef = useRef(performance.now());
+  const lastTimeRef = useRef(0);
   const simVehicleIndex = useRef(0);
+
+  const stopFeed = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (simAnimRef.current) {
+      cancelAnimationFrame(simAnimRef.current);
+      simAnimRef.current = null;
+    }
+    setAutoScan(false);
+
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach((track) => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setMode('idle');
+  }, []);
 
   useEffect(() => {
     return () => {
       stopFeed();
     };
-  }, []);
+  }, [stopFeed]);
 
   const startWebcam = async () => {
     stopFeed();
@@ -216,25 +235,6 @@ export function LivePage() {
     }, 2800);
   };
 
-  const stopFeed = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (simAnimRef.current) {
-      cancelAnimationFrame(simAnimRef.current);
-      simAnimRef.current = null;
-    }
-    setAutoScan(false);
-
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    setMode('idle');
-  };
-
   const captureFrame = async () => {
     if (mode === 'idle') return;
 
@@ -292,7 +292,9 @@ export function LivePage() {
 
       frameCountRef.current++;
       const now = performance.now();
-      if (now - lastTimeRef.current >= 1000) {
+      if (lastTimeRef.current === 0) {
+        lastTimeRef.current = now;
+      } else if (now - lastTimeRef.current >= 1000) {
         setFps(Math.round((frameCountRef.current * 1000) / (now - lastTimeRef.current)));
         frameCountRef.current = 0;
         lastTimeRef.current = now;
@@ -557,7 +559,7 @@ export function LivePage() {
           plateText={
             currentResult?.plate_number ||
             recentDetections[0]?.plate_number ||
-            (mode === 'simulated' ? SIMULATED_VEHICLES[simVehicleIndex.current % SIMULATED_VEHICLES.length].plate : 'DL 01 AB 1234')
+            'DL 01 AB 1234'
           }
         />
       </div>

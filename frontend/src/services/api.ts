@@ -130,13 +130,15 @@ class ApiService {
     page: number = 1,
     perPage: number = 15,
     status?: string,
-    search?: string
+    search?: string,
+    sourceType?: string
   ): Promise<{ data: RecognitionListItem[]; meta: any }> {
     const params = new URLSearchParams({
       page: page.toString(),
       per_page: perPage.toString(),
     });
     if (status && status !== 'ALL') params.append('status', status);
+    if (sourceType && sourceType.toUpperCase() !== 'ALL') params.append('source_type', sourceType.toUpperCase());
     if (search) params.append('search', search);
 
     const token = this.getToken();
@@ -194,8 +196,13 @@ class ApiService {
     }
   }
 
-  public async getHistory(page: number = 1, perPage: number = 10, search?: string): Promise<{ items: any[]; total: number }> {
-    const res = await this.getRecognitions(page, perPage, undefined, search);
+  public async getHistory(
+    page: number = 1,
+    perPage: number = 10,
+    search?: string,
+    sourceType?: string
+  ): Promise<{ items: any[]; total: number }> {
+    const res = await this.getRecognitions(page, perPage, undefined, search, sourceType);
     const items = (res.data || []).map((item: any) => ({
       ...item,
       plate_number: item.plate_text_normalized || item.plate_text_raw || 'UNKNOWN',
@@ -229,9 +236,14 @@ class ApiService {
       method: 'POST',
       body: formData,
     });
-    const json = await res.json();
+    let json: any;
+    try {
+      json = await res.json();
+    } catch {
+      throw new Error(`Login failed (${res.status})`);
+    }
     if (!res.ok || json.success === false) {
-      throw new Error(json.error?.message || 'Login failed');
+      throw new Error(json.error?.message || json.detail || 'Login failed');
     }
     const data = json.data as AuthTokens;
     this.setToken(data.access_token);
@@ -245,9 +257,14 @@ class ApiService {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const json = await res.json();
+    let json: any;
+    try {
+      json = await res.json();
+    } catch {
+      throw new Error(`Registration failed (${res.status})`);
+    }
     if (!res.ok || json.success === false) {
-      throw new Error(json.error?.message || 'Registration failed');
+      throw new Error(json.error?.message || json.detail || 'Registration failed');
     }
     const data = json.data as AuthTokens;
     this.setToken(data.access_token);

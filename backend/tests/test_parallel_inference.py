@@ -48,7 +48,8 @@ def test_dual_model_parallel_execution():
     assert parallel_res.parallel_metrics["parallel_execution"] is True
     assert "wall_time_ms" in parallel_res.parallel_metrics
     assert "time_saved_ms" in parallel_res.parallel_metrics
-    assert parallel_res.parallel_metrics["pytorch_threads"] == 2
+    from backend.app.core.config import settings
+    assert parallel_res.parallel_metrics["pytorch_threads"] == settings.ML_INFERENCE_THREADS
 
 
 def test_anpr_service_with_dual_models():

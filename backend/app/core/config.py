@@ -9,6 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Base directory for the project
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 
+# Keep Ultralytics config/settings inside the workspace so it never fails on restricted AppData
+os.environ.setdefault("YOLO_CONFIG_DIR", str(BASE_DIR / "Ultralytics"))
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),

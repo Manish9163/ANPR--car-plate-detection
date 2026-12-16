@@ -24,8 +24,8 @@ from backend.app.schemas.auth import RegisterRequest, LoginRequest, TokenRespons
 
 class AuthService:
     @staticmethod
-    def register(db: Session, request: RegisterRequest, ip_address: Optional[str] = None) -> User:
-        """Register a new user account."""
+    def register(db: Session, request: RegisterRequest, ip_address: Optional[str] = None) -> TokenResponse:
+        """Register a new user account and issue initial token pair."""
         # Check existing email
         if db.query(User).filter(User.email == request.email.lower()).first():
             raise InvalidInputError("An account with this email address already exists")
@@ -66,7 +66,35 @@ class AuthService:
         db.add(audit)
         db.commit()
         db.refresh(user)
-        return user
+
+        # Issue initial access + refresh token pair so registration logs in immediately
+        access_token = create_access_token(subject=user.id, role=user.role)
+        raw_refresh, refresh_hash, refresh_expires_at = create_refresh_token(subject=user.id)
+
+        db.add(
+            RefreshToken(
+                user_id=user.id,
+                token_hash=refresh_hash,
+                expires_at=refresh_expires_at,
+                is_revoked=False,
+            )
+        )
+        db.commit()
+
+        return TokenResponse(
+            access_token=access_token,
+            refresh_token=raw_refresh,
+            token_type="bearer",
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            user={
+                "id": user.id,
+                "email": user.email,
+                "username": user.username,
+                "role": user.role,
+                "is_active": user.is_active,
+                "created_at": user.created_at.isoformat() if user.created_at else None,
+            },
+        )
 
     @staticmethod
     def login(db: Session, request: LoginRequest, ip_address: Optional[str] = None) -> TokenResponse:
@@ -133,7 +161,10 @@ class AuthService:
         if db_token.is_revoked:
             raise AuthenticationError("Refresh token has been revoked")
 
-        if db_token.expires_at < datetime.now(timezone.utc):
+        expires_at = db_token.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < datetime.now(timezone.utc):
             raise AuthenticationError("Refresh token has expired")
 
         user = db.query(User).filter(User.id == user_id).first()
